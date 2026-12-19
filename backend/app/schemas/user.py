@@ -1,3 +1,4 @@
+from uuid import UUID
 from typing import Annotated
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field, SecretStr, field_validator
@@ -26,7 +27,7 @@ class UserCreate(BaseModel):
 
 class UserRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    id: int
+    id: UUID
     email: EmailStr
     display_name: str
 

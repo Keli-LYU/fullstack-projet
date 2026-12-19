@@ -38,11 +38,11 @@ def get_current_user(db: DbSession, token: Annotated[str | None, Depends(oauth2_
     if token is None:
         raise credentials_error()
     try:
-        user_id = decode_access_token(token)
+        user_id, version = decode_access_token(token)
     except (jwt.PyJWTError, ValueError, TypeError, KeyError):
         raise credentials_error() from None
     user = UserRepository(db).get(user_id)
-    if user is None:
+    if user is None or user.token_version != version:
         raise credentials_error()
     return user
 

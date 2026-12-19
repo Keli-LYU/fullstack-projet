@@ -1,3 +1,4 @@
+from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import Conflict, Forbidden, NotFound
@@ -11,7 +12,7 @@ class AvisService:
         self.reservations = ReservationRepository(db)
         self.reviews = AvisRepository(db)
 
-    def create(self, reservation_id: int, *, current_user_id: int, note: int,
+    def create(self, reservation_id: int, *, current_user_id: UUID, note: int,
                commentaire: str | None = None) -> Avis:
         reservation = self.reservations.get(reservation_id, lock=True)
         if reservation is None:

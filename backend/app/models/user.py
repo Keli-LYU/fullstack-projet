@@ -1,9 +1,10 @@
+from uuid import UUID
 from datetime import datetime
 
-from sqlalchemy import DateTime, String, Text, UniqueConstraint, func
+from sqlalchemy import DateTime, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
-from app.core.identity import display_name_key, normalize_display_name
+from app.core.identity import display_name_key, new_user_id, normalize_display_name
 from app.models.base import Base
 
 
@@ -11,7 +12,8 @@ class User(Base):
     __tablename__ = "users"
     __table_args__ = (UniqueConstraint("display_name_key", name="uq_users_display_name_key"),)
 
-    id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=new_user_id)
+    token_version: Mapped[int] = mapped_column(Integer, server_default="0")
     email: Mapped[str] = mapped_column(String(255), unique=True)
     password_hash: Mapped[str] = mapped_column(Text)
     display_name: Mapped[str] = mapped_column(String(80))

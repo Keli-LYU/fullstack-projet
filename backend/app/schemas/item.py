@@ -1,3 +1,4 @@
+from uuid import UUID
 from typing import Annotated
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator
@@ -42,13 +43,13 @@ class ItemUpdate(BaseModel):
 
 class OwnerRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    id: int
+    id: UUID
     display_name: str
 
 
 class ItemRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    owner_id: int
+    owner_id: UUID
     owner: OwnerRead
     id: int
     titre: str

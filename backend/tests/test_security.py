@@ -1,3 +1,4 @@
+from app.core.identity import new_user_id
 import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
@@ -35,18 +36,19 @@ def test_hash_with_different_iteration_count():
 
 
 def test_token_claims_and_lifetime():
-    token = create_access_token(42)
+    user_id = new_user_id()
+    token = create_access_token(user_id, 2)
     payload = jwt.decode(token, settings.jwt_secret.get_secret_value(), algorithms=["HS256"])
-    assert set(payload) == {"sub", "iat", "exp"}
-    assert payload["sub"] == "42"
+    assert set(payload) == {"sub", "iat", "exp", "token_version"}
+    assert payload["sub"] == str(user_id) and payload["token_version"] == 2
     assert payload["exp"] - payload["iat"] == settings.jwt_expire_minutes * 60
-    assert decode_access_token(token) == 42
+    assert decode_access_token(token) == (user_id, 2)
 
 
-@pytest.mark.parametrize("missing", ["sub", "iat", "exp"])
+@pytest.mark.parametrize("missing", ["sub", "iat", "exp", "token_version"])
 def test_required_claims(missing):
     now = datetime.now(timezone.utc)
-    payload = {"sub": "1", "iat": now, "exp": now + timedelta(minutes=1)}
+    payload = {"sub": str(new_user_id()), "token_version": 0, "iat": now, "exp": now + timedelta(minutes=1)}
     del payload[missing]
     token = jwt.encode(payload, settings.jwt_secret.get_secret_value(), algorithm="HS256")
     with pytest.raises(jwt.PyJWTError):

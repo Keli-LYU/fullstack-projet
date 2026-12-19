@@ -1,3 +1,4 @@
+from uuid import UUID
 import hashlib
 import hmac
 import secrets
@@ -33,24 +34,28 @@ def verify_password(plain: str, stored: str) -> bool:
         return False
 
 
-def create_access_token(user_id: int) -> str:
+def create_access_token(user_id: UUID, token_version: int) -> str:
     now = datetime.now(timezone.utc)
     return jwt.encode(
-        {"sub": str(user_id), "iat": now,
+        {"sub": str(user_id), "token_version": token_version, "iat": now,
          "exp": now + timedelta(minutes=settings.jwt_expire_minutes)},
         settings.jwt_secret.get_secret_value(), algorithm="HS256",
     )
 
 
-def decode_access_token(token: str) -> int:
+def decode_access_token(token: str) -> tuple[UUID, int]:
     payload = jwt.decode(
         token, settings.jwt_secret.get_secret_value(), algorithms=["HS256"],
-        options={"require": ["sub", "iat", "exp"]},
+        options={"require": ["sub", "token_version", "iat", "exp"]},
     )
     subject = payload["sub"]
-    if not isinstance(subject, str) or not subject.isascii() or not subject.isdecimal():
+    try:
+        user_id = UUID(subject)
+    except (ValueError, TypeError, AttributeError):
+        raise jwt.InvalidTokenError("Invalid subject") from None
+    if user_id.version != 7 or str(user_id) != subject:
         raise jwt.InvalidTokenError("Invalid subject")
-    user_id = int(subject)
-    if not 1 <= user_id <= 2_147_483_647:
-        raise jwt.InvalidTokenError("Invalid subject")
-    return user_id
+    version = payload["token_version"]
+    if type(version) is not int or version < 0:
+        raise jwt.InvalidTokenError("Invalid session version")
+    return user_id, version

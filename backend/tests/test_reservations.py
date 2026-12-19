@@ -68,14 +68,14 @@ def test_parametres_liste_reservations_invalides(client_bob, params):
     assert client_bob.get('/reservations', params=params).status_code == 422
 
 
-def test_filtrer_reservations_avant_limite(client_bob, db):
+def test_filtrer_reservations_avant_limite(client_bob, db, alice, bob):
     from app.models import Item, Reservation
     for i in (1, 2):
-        db.add(Item(id=i, owner_id=1, titre=f'Objet {i}', tarif_jour=5, disponible=True))
+        db.add(Item(id=i, owner_id=alice.id, titre=f'Objet {i}', tarif_jour=5, disponible=True))
     db.flush()
     for i in range(1, 26):
         db.add(Reservation(**{
-            'id': i, 'borrower_id': 2, **PAYLOAD, 'item_id': 1 if i % 2 else 2, 'statut': 'annulee',
+            'id': i, 'borrower_id': bob.id, **PAYLOAD, 'item_id': 1 if i % 2 else 2, 'statut': 'annulee',
         }))
     db.flush()
     for params, expected in [
@@ -135,10 +135,10 @@ def test_ac_01_2_anonymous_completion_401(client, client_alice, reservation_acti
     assert client_alice.get(path).json() == reservation_active
 
 
-def test_ac_01_3_non_owner_completion_403(client_bob, client_charlie, reservation_active):
+def test_ac_01_3_non_owner_completion_403(client_bob, client_charlie, reservation_active, alice):
     path = f"/reservations/{reservation_active['id']}"
     for actor in (client_bob, client_charlie):
-        assert actor.post(f"{path}/complete", json={"owner_id": 1}).status_code == 403
+        assert actor.post(f"{path}/complete", json={"owner_id": str(alice.id)}).status_code == 403
         assert client_bob.get(path).json() == reservation_active
 
 

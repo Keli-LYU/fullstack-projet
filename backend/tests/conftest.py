@@ -94,7 +94,7 @@ def charlie(db, bob):
 
 
 def authenticated_client(user):
-    return TestClient(app, headers={"Authorization": f"Bearer {create_access_token(user.id)}"})
+    return TestClient(app, headers={"Authorization": f"Bearer {create_access_token(user.id, user.token_version)}"})
 
 
 @pytest.fixture

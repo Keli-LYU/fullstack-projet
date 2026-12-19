@@ -1,3 +1,4 @@
+from uuid import UUID
 from datetime import datetime
 from decimal import Decimal
 from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Numeric, String, Text, func, true
@@ -8,7 +9,7 @@ class Item(Base):
     __tablename__ = 'items'
     __table_args__ = (CheckConstraint('tarif_jour > 0', name='items_tarif_jour_check'),)
     id: Mapped[int] = mapped_column(primary_key=True)
-    owner_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    owner_id: Mapped[UUID] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
     titre: Mapped[str] = mapped_column(String(120))
     description: Mapped[str | None] = mapped_column(Text)
     tarif_jour: Mapped[Decimal] = mapped_column(Numeric(8, 2))

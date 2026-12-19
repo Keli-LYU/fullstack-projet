@@ -1,3 +1,4 @@
+from uuid import UUID
 from datetime import date
 from sqlalchemy import CheckConstraint, Date, ForeignKey, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -11,7 +12,7 @@ class Reservation(Base):
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     item_id: Mapped[int] = mapped_column(ForeignKey('items.id', ondelete='CASCADE'), index=True)
-    borrower_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='NO ACTION'), index=True)
+    borrower_id: Mapped[UUID] = mapped_column(ForeignKey('users.id', ondelete='NO ACTION'), index=True)
     date_debut: Mapped[date] = mapped_column(Date)
     date_fin: Mapped[date] = mapped_column(Date)
     statut: Mapped[str] = mapped_column(Text, server_default='active')

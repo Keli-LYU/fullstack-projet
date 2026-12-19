@@ -22,7 +22,7 @@ def login(form: Annotated[OAuth2PasswordRequestForm, Depends()], db: DbSession):
     user = AuthService(db).authenticate(form.username, form.password)
     if user is None:
         raise credentials_error()
-    return TokenRead(access_token=create_access_token(user.id),
+    return TokenRead(access_token=create_access_token(user.id, user.token_version),
                      expires_in=settings.jwt_expire_minutes * 60)
 
 
