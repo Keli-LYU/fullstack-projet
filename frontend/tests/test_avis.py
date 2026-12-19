@@ -2,11 +2,9 @@ import unittest
 from html.parser import HTMLParser
 from unittest.mock import patch
 
-from fastapi.testclient import TestClient
-
 from app.api_client import ApiError, api_client
 from app.main import app
-
+from fastapi.testclient import TestClient
 
 OWNER = "019ba200-1000-7100-8000-000000000001"
 BORROWER = "019ba200-1000-7100-8000-000000000002"
@@ -149,11 +147,11 @@ class LoanTests(unittest.TestCase):
             ("avis", "create_review", 409, "You can only review a completed loan."),
             ("avis", "create_review", 409, "You have already reviewed this loan."),
         ]:
-            with self.subTest(action=action, message=message):
-                with patch.object(api_client, method, side_effect=ApiError(status, message)):
-                    response = self.client.post(f"{self.path}/{action}", data={"note": "4"})
-                    self.assertEqual(response.status_code, status)
-                    self.assertIn(message, response.text)
+            with (self.subTest(action=action, message=message),
+                  patch.object(api_client, method, side_effect=ApiError(status, message))):
+                response = self.client.post(f"{self.path}/{action}", data={"note": "4"})
+                self.assertEqual(response.status_code, status)
+                self.assertIn(message, response.text)
 
     def test_bad_rating_keeps_comment_for_retry(self):
         self.client.cookies.set("access_token", "token")

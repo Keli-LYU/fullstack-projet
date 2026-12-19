@@ -2,11 +2,10 @@ import unittest
 from unittest.mock import patch
 
 import httpx
-from fastapi.testclient import TestClient
-
 from app.api_client import ApiClient, ApiError, api_client
 from app.auth import local_path
 from app.main import app
+from fastapi.testclient import TestClient
 
 
 class AuthTests(unittest.TestCase):
@@ -64,9 +63,10 @@ class AuthTests(unittest.TestCase):
             response = self.client.post("/inscription", data=payload)
         self.assertEqual(response.status_code, 303)
         self.assertTrue(response.headers["location"].startswith("/connexion?"))
-        with patch.object(api_client, "register", side_effect=ApiError(409, "Email déjà utilisé")):
+        with patch.object(api_client, "register", side_effect=ApiError(409, "This email address is already registered.")):
             response = self.client.post("/inscription", data=payload)
         self.assertEqual(response.status_code, 409)
+        self.assertIn("This email address is already registered.", response.text)
         self.assertIn(payload["email"], response.text)
         self.assertNotIn(payload["password"], response.text)
 

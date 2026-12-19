@@ -58,12 +58,11 @@ def test_migration_aborts_without_partial_changes_on_blank_name(migration_engine
 
 
 def test_ac_01_2_migration_preserves_ownership_and_reviews(migration_engine, migrations):
-    from sqlalchemy import inspect
-    from sqlalchemy.orm import Session
-
     from app.models import User
     from app.services.item import ItemService
     from app.services.reservation import ReservationService
+    from sqlalchemy import inspect
+    from sqlalchemy.orm import Session
 
     with migration_engine.begin() as db:
         db.execute(text("""

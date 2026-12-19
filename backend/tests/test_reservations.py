@@ -1,6 +1,5 @@
 ﻿import pytest
 
-
 PAYLOAD = {'item_id': 999, 'date_debut': '2026-09-01', 'date_fin': '2026-09-05'}
 
 

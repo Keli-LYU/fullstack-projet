@@ -15,4 +15,4 @@ def normalize_display_name(value: str) -> str:
 
 
 def display_name_key(value: str) -> str:
-    return normalize_display_name(value).casefold()
+    return value.strip().casefold()

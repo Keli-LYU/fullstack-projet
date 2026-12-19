@@ -118,10 +118,10 @@ def test_parametres_liste_invalides(client_alice, params):
 def test_filtres_et_pagination_appliques_dans_le_bon_ordre(client_alice, db, alice):
     from app.models import Item
     for i in range(1, 51):
-        db.add(Item(**{
-            'id': i, 'owner_id': alice.id, 'titre': f'Vélo {i}' if i % 2 else f'Tente {i}',
-            'description': None, 'tarif_jour': 5, 'disponible': i % 3 == 0,
-        }))
+        db.add(Item(
+            id=i, owner_id=alice.id, titre=f'Vélo {i}' if i % 2 else f'Tente {i}',
+            description=None, tarif_jour=5, disponible=i % 3 == 0,
+        ))
     db.flush()
     cases = [
         ({}, list(range(1, 21))),

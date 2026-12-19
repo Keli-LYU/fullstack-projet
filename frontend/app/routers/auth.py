@@ -54,8 +54,9 @@ def register(request: Request, email: str = Form(""), password: str = Form(""),
         if exc.status_code not in (409, 422):
             raise
         if exc.status_code == 409:
-            errors = (["This display name is already taken."] if exc.detail == "This display name is already taken."
-                      else ["This email address is already registered."])
+            messages = {"This display name is already taken.", "This email address is already registered."}
+            errors = [exc.detail if isinstance(exc.detail, str) and exc.detail in messages
+                      else "Unable to create this account. Please check your details."]
         else:
             errors = exc.messages()
         return auth_form(request, "auth/inscription.html", email=email, display_name=display_name,

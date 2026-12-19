@@ -2,24 +2,23 @@ from typing import Annotated
 from uuid import UUID
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
-    BeforeValidator,
     ConfigDict,
     EmailStr,
     Field,
     SecretStr,
+    StringConstraints,
     field_validator,
 )
 
 from app.core.identity import normalize_display_name
 
-
-def _strip_name(value):
-    return normalize_display_name(value) if isinstance(value, str) else value
-
-
 NewPassword = Annotated[SecretStr, Field(min_length=12, max_length=128)]
-DisplayName = Annotated[str, Field(min_length=1, max_length=80), BeforeValidator(_strip_name)]
+DisplayName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80),
+    AfterValidator(normalize_display_name),
+]
 
 
 class UserCreate(BaseModel):

@@ -12,7 +12,6 @@ if TYPE_CHECKING:
     from app.models import Item, Reservation
 
 
-
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (UniqueConstraint("display_name_key", name="uq_users_display_name_key"),)
@@ -29,5 +28,6 @@ class User(Base):
 
     @validates("display_name")
     def set_display_name(self, _, value):
-        self.display_name_key = display_name_key(value)
-        return normalize_display_name(value)
+        name = normalize_display_name(value)
+        self.display_name_key = display_name_key(name)
+        return name

@@ -1,7 +1,6 @@
 from uuid import UUID
 
 import pytest
-
 from app.core.identity import display_name_key, new_user_id, normalize_display_name
 
 

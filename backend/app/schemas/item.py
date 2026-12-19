@@ -1,12 +1,13 @@
-from uuid import UUID
 from typing import Annotated
+from uuid import UUID
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator
 
 
 def reject_boolean_price(value):
     if isinstance(value, bool):
-        raise ValueError("tarif_jour must be a positive finite number, not a boolean")
+        # Pydantic handles ValueError as a validation failure. TypeError would escape as a 500.
+        raise ValueError("tarif_jour must be a positive finite number, not a boolean")  # noqa: TRY004
     return value
 
 

@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import jwt
@@ -17,7 +17,7 @@ REGISTER = {"email": "new@esiee.fr", "password": PASSWORD, "display_name": "Nouv
 def assert_unauthorized(response):
     assert response.status_code == 401, response.text
     assert response.headers["WWW-Authenticate"] == "Bearer"
-    assert response.json() == {"detail": "Authentification requise ou invalide."}
+    assert response.json() == {"detail": "Authentication required or invalid."}
 
 
 def test_registration_hash_and_duplicate(client, db):

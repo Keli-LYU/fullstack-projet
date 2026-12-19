@@ -1,4 +1,5 @@
 from uuid import UUID
+
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session

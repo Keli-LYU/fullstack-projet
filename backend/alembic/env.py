@@ -1,10 +1,11 @@
 import logging
-logging.basicConfig(level=logging.INFO)
+
 from alembic import context
 from app.core.config import settings
 from app.db.session import engine
 from app.models import Base
 
+logging.basicConfig(level=logging.INFO)
 target_metadata = Base.metadata
 
 if context.is_offline_mode():

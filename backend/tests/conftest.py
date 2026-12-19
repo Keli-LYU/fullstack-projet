@@ -2,18 +2,17 @@ from contextlib import contextmanager
 from uuid import uuid4
 
 import psycopg
-from psycopg import sql
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
-from sqlalchemy.engine import make_url
-from sqlalchemy.orm import Session
-
 from app.api.deps import get_db
 from app.core.config import settings
 from app.core.security import create_access_token
 from app.main import app
 from app.models import Base, User
+from fastapi.testclient import TestClient
+from psycopg import sql
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
+from sqlalchemy.orm import Session
 
 
 @contextmanager

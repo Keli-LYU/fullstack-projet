@@ -167,3 +167,19 @@ def test_ac_01_4_password_change_rejects_forged_identity(client, account, bob):
     assert response.status_code == 422
     assert client.get("/auth/me", headers=headers).json() == account
     assert login(client, account["email"]).status_code == 200
+
+
+@pytest.mark.parametrize("length", [12, 128])
+def test_ac_03_1_password_length_boundaries(client, account, length):
+    password = "x" * length
+    headers = session_headers(client, account["email"])
+    response = client.post(PASSWORD_URL, headers=headers, json={**CHANGE, "new_password": password})
+    assert response.status_code == 200
+    assert login(client, account["email"], password).status_code == 200
+
+
+def test_ac_02_3_max_length_after_trimming(client_alice):
+    name = "ß" * 80
+    response = client_alice.patch("/auth/me", json={"display_name": f" {name} "})
+    assert response.status_code == 200
+    assert response.json()["display_name"] == name
