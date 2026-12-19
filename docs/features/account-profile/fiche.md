@@ -1,108 +1,108 @@
-# 功能规格 — Account & Profile
+# Feature specification — Account & Profile
 
-**状态**　已确认
+**Status** Confirmed
 
-**作者**　GearShare 项目组，Codex 协助起草
+**Author** GearShare project team, with drafting assistance from Codex
 
-**日期**　2026-12-19
+**Date** 2026-12-19
 
-## 1. 问题
+## 1. Problem
 
-注册后，学生无法自行更新公开昵称或修改密码。现有注册流程允许不同账户使用相同昵称，物品详情只显示昵称，借用者难以区分同名物主。用户希望能随时改名，同时保持物品、预约和评价归属稳定。
+Students cannot update their public display name or change their password after registration. Multiple accounts can register the same name. Since item pages show only that name, borrowers cannot distinguish owners with identical names. Users want to change names at any time while retaining ownership of their items, reservations and reviews.
 
-证据来自当前注册表单、用户表约束、认证路由及物品详情模板。尚无真实重名数量或用户调查数据。
+The registration form, user table constraints, authentication routes and item detail template provide evidence. No production duplicate counts or user survey results are available yet.
 
-## 2. 假设与衡量指标
+## 2. Hypothesis and metrics
 
-如果提供统一的账户入口和两个独立表单，学生可以自行改名和改密。建议邀请 5 位试用者，分别记录无需提示即可完成改名并在物品页核实、改密并重新登录的人数，目标为每项至少 4 人。迁移验收另要求重名组、归属错配和未记录的自动改名均为 0。
+A single account page with two separate forms should let students manage names and passwords independently. Invite five participants. Count how many can change their name and verify it on an item page without help, then how many can change their password and sign back in unaided. Target at least four successes per task. Migration acceptance also requires zero duplicate groups, ownership mismatches or unrecorded automatic renames.
 
-## 3. 涉及的用户
+## 3. Users affected
 
-- 已注册的物主和借用者管理本人资料及密码。一个账户可兼具两个角色。
-- 新用户在注册时选择唯一昵称，系统分配永久身份。
-- 访客通过昵称识别物主。项目维护者可核对迁移改名清单。
+- Registered owners and borrowers manage their own profiles and passwords. One account can play both roles.
+- New users choose a unique display name at registration and receive a permanent identity.
+- Visitors recognize owners by name. Maintainers can inspect the migration's rename log.
 
-## 4. 用户故事与验收标准
+## 4. User stories and acceptance criteria
 
-### US-01 — 保持账户身份与历史归属
+### US-01 — Preserve identity and historical ownership
 
-作为学生，我希望账户有固定身份，以便改名后仍可管理自己的物品和借用记录。
+As a student, I want a stable account identity so that I can still manage my items and loan records after changing my name.
 
-| 编号 | Given 前提 | When 操作 | Then 可观察结果 |
+| ID | Given | When | Then |
 |---|---|---|---|
-| AC-01.1 | 邮箱和昵称可用 | 注册并再次登录 | 系统生成唯一 UUIDv7，重新登录仍是同一身份 |
-| AC-01.2 | 存在旧账户及物品、预约、评价 | 完成升级 | 每个旧账户有一个 UUIDv7，历史归属、评分和操作权限保持不变 |
-| AC-01.3 | 旧昵称去首尾空格并忽略大小写后重名 | 完成升级 | 最早注册者保留昵称，其余获得不冲突的后缀，清单逐一记录身份和改名前后值 |
-| AC-01.4 | 有人尝试指定或替换账户身份 | 注册或更新账户时附加身份字段 | 请求被拒绝，无账户被新增或修改 |
-| AC-01.5 | 昵称已由其他人使用 | 用大小写或首尾空格变体注册 | 提示昵称已占用，不创建新账户 |
+| AC-01.1 | My email and display name are available | I register and sign in again | The system assigns a unique UUIDv7 that stays the same across logins |
+| AC-01.2 | Existing accounts have items, reservations and reviews | The upgrade completes | Each account has one UUIDv7 and historical ownership, ratings and permissions are preserved |
+| AC-01.3 | Legacy names collide after trimming and case folding | The upgrade completes | The earliest registrant keeps the name. Others get unique suffixes. The log records each affected identity and both names |
+| AC-01.4 | Someone tries to supply or replace an account identity | They add identity fields during registration or an account update | The request is rejected and no account is created or changed |
+| AC-01.5 | Someone else uses a display name | I register a case or surrounding whitespace variant | I see a name conflict and no account is created |
 
-### US-02 — 查看账户和修改昵称
+### US-02 — View an account and change its display name
 
-作为已登录用户，我希望随时修改公开昵称，让其他人看到我的当前名称。
+As a signed-in user, I want to change my public display name whenever I like so that others see my current name.
 
-| 编号 | Given 前提 | When 操作 | Then 可观察结果 |
+| ID | Given | When | Then |
 |---|---|---|---|
-| AC-02.1 | 已登录 | 打开 “Account” | 显示本人只读邮箱及可编辑昵称，页面以昵称标识用户 |
-| AC-02.2 | 已有物品和预约 | 保存可用昵称，重新打开账户和物品页 | 去掉首尾空格并保留大小写，显示新昵称，身份、权限和评价不变 |
-| AC-02.3 | 本人已使用该昵称 | 重复保存或只调整大小写 | 保存成功，展示所选大小写 |
-| AC-02.4 | 他人已占用昵称，或多人同时选择同一昵称 | 提交改名 | 最多一人取得该昵称，其余收到占用提示，原资料不变 |
-| AC-02.5 | 已登录 | 提交空白、超过 80 字符的昵称或额外邮箱字段 | 提示输入无效，原资料不变 |
-| AC-02.6 | 未登录或登录已失效 | 查看或修改账户 | 要求登录，不泄露资料且不执行修改 |
+| AC-02.1 | I am signed in | I open “Account” | I see my read-only email and editable display name. The page identifies me by name |
+| AC-02.2 | I have items and reservations | I save an available name and reopen my account and item pages | The new name is trimmed with casing preserved. Identity, permissions and reviews stay unchanged |
+| AC-02.3 | I already use this name | I save it again or change only the case | The save succeeds and displays my chosen casing |
+| AC-02.4 | A name is taken or several users request it concurrently | I submit a rename | At most one person gets the name. Others see a conflict and keep their original profiles |
+| AC-02.5 | I am signed in | I submit a blank name, a name over 80 characters or an extra email field | I see a validation error and my profile stays unchanged |
+| AC-02.6 | I am signed out or my session has expired | I view or update my account | Sign-in is required. No profile is disclosed or changed |
 
-### US-03 — 修改密码并退出所有设备
+### US-03 — Change a password and sign out everywhere
 
-作为账户持有人，我希望用当前密码确认改密，并让之前的登录全部失效。
+As an account holder, I want to confirm my current password before changing it and invalidate all previous sessions.
 
-| 编号 | Given 前提 | When 操作 | Then 可观察结果 |
+| ID | Given | When | Then |
 |---|---|---|---|
-| AC-03.1 | 本人在两个设备登录，另一用户也已登录 | 输入正确当前密码及两次一致的有效新密码 | 本人两处旧登录均失效，旧密码失效，新密码可登录，另一用户不受影响 |
-| AC-03.2 | 已登录 | 当前密码错误 | 提示当前密码错误，原密码和已有会话仍可用 |
-| AC-03.3 | 当前密码正确 | 新密码与原密码相同或长度不在 12–128 字符内 | 提示修改原因，原密码及会话不变 |
-| AC-03.4 | 已打开改密表单 | 两次新密码不一致 | 页面提示不一致，不提交改密请求 |
-| AC-03.5 | 未登录或登录已失效 | 尝试改密 | 要求登录，原密码不变 |
-| AC-03.6 | 提交包含密码的表单 | 修改成功或失败 | 响应和页面均不含密码及哈希，密码框不回填 |
+| AC-03.1 | I am signed in on two devices and another user is also signed in | I enter my correct current password and a valid new password twice | Both old sessions expire. Only my new password works. The other user is unaffected |
+| AC-03.2 | I am signed in | I enter the wrong current password | I see the reason. My original password and sessions still work |
+| AC-03.3 | My current password is correct | I reuse it or submit a new password outside 12–128 characters | I see why the change failed. My password and sessions stay unchanged |
+| AC-03.4 | The password form is open | The two new passwords differ | The page reports a mismatch without sending a change request |
+| AC-03.5 | I am signed out or my session has expired | I try to change my password | Sign-in is required and the original password remains valid |
+| AC-03.6 | I submit a form containing passwords | The operation succeeds or fails | Neither responses nor pages contain passwords or hashes. Password fields remain empty |
 
-## 5. 范围外事项
+## 5. Out of scope
 
-更改邮箱、用昵称登录、找回密码、头像、注销账户、公开主页，以及更换物品、预约或评价自身的主键。
+Email changes, sign-in by display name, password recovery, avatars, account deletion, public profiles and changes to item, reservation or review primary keys.
 
-## 6. 技术评估
+## 6. Technical assessment
 
-### 6.1. 各层影响
+### 6.1. Impact by layer
 
-| 层级 | 影响 |
+| Layer | Impact |
 |---|---|
-| 数据库 | 将 `users.id` 切换为 UUIDv7 主键，迁移 `items.owner_id` 和 `reservations.borrower_id`。评价通过预约关联。加入昵称规范化唯一键、会话版本和迁移记录 |
-| 业务模型 | 注册及改名使用同一校验规则。服务层验证当前密码、处理唯一冲突及改密事务 |
-| API | 保留 `GET /auth/me`，新增 `PATCH /auth/me` 和 `POST /auth/me/password`，成功均返回 200。注册成功 201，认证失败 401，当前密码错误 403，昵称占用或密码复用 409，输入无效 422 |
-| 授权 | JWT 的用户标识和资源归属均使用 UUID。每次认证核对会话版本，拒绝旧格式令牌。禁止客户端指定操作者 |
-| 前端 | 英文账户页，两个独立表单，经 API Client 提交。物品页以 UUID 比较权限，以昵称展示身份。注册页区分邮箱和昵称冲突 |
-| 缺失的前置条件 | 当前 JWT 解码只接受整数形式的主体，用户相关契约与部分测试写死整数。缺少 UUIDv7 生成器、改名清单、昵称唯一约束和会话撤销机制 |
+| Database | Change `users.id` to a UUIDv7 primary key and migrate `items.owner_id` and `reservations.borrower_id`. Reviews link through reservations. Add a unique normalized name key, session version and migration records. |
+| Business model | Share validation between registration and renaming. Services check current passwords, handle uniqueness conflicts and manage password change transactions. |
+| API | Keep `GET /auth/me` and add `PATCH /auth/me` and `POST /auth/me/password`. All three return 200 on success. Registration returns 201. Use 401 for authentication failure, 403 for an incorrect current password, 409 for a taken name or reused password and 422 for invalid input. |
+| Authorization | Use UUIDs for JWT subjects and resource ownership. Check the session version on every authentication and reject legacy tokens. Clients cannot specify the actor. |
+| Frontend | Provide two separate English forms via the API client. Compare UUIDs on item pages and display names to identify users. Distinguish registration conflicts for email and name. |
+| Missing prerequisites | JWT decoding currently accepts only numeric subjects. User contracts and some tests assume integers. The system lacks a UUIDv7 generator, rename log, display name uniqueness constraint and session revocation. |
 
-### 6.2. 风险
+### 6.2. Risks
 
-- 更换主键会改变 API 用户 ID 类型，旧登录首次升级后需重新认证。迁移前验证备份，切换期间暂停写入。
-- Unicode 大小写、截断及后缀碰撞会导致重名。先保留全部原名，再为其他账户分配新名。清单仅供维护者访问，不提交真实账户数据。
-- 并发改名由数据库唯一约束裁决。改密需防止两个请求同时使用同一旧密码成功。
+- The key change affects API user ID types. Everyone must sign back in after the first upgrade. Verify backups before migration and pause writes during the switch.
+- Unicode casing, truncation and suffix collisions can produce duplicates. Reserve all original names before allocating replacements. Restrict the log to maintainers and never commit real account data.
+- The database unique constraint settles concurrent name claims. Prevent two simultaneous password changes from both succeeding with the same old password.
 
-### 6.3. 工作量预估
+### 6.3. Effort estimate
 
-**L**。涉及主键、外键、认证契约和历史数据迁移，需要跨层回归和回滚演练。
+**L**. Changes to primary keys, foreign keys, authentication contracts and historical data require cross-layer regression tests and rollback rehearsals.
 
-## 7. 选项与权衡
+## 7. Options and trade-offs
 
-已明确的用户要求见第 4 节。以下采用获批计划中的选项。
+Section 4 captures the user's explicit requirements. The following choices reflect the approved plan.
 
-| 问题 | 方案 A | 方案 B | 决定及理由 |
+| Question | Option A | Option B | Decision and rationale |
 |---|---|---|---|
-| 用户 ID 字段名 | 保留 `id`，只改类型，客户端改动较小 | 改名为 `user_id`，同时修改所有调用方 | A，字段名不变 |
-| 自动后缀 | 从 `-2` 递增，可预测且易核对 | 用 UUID 短片段，可读性较低，仍需碰撞检查 | A，按顺序跳过占用名 |
-| 改名后释放旧昵称 | 立即可用，规则简单 | 设置保留期，需要额外历史记录和期限规则 | A，按当前昵称判重 |
+| User ID field | Keep `id` and change only its type to minimize client changes | Rename to `user_id` and update all callers | A. Keep the field name stable |
+| Automatic suffix | Start at `-2` for predictable and auditable assignments | Use a short UUID fragment, which is less readable and still requires collision checks | A. Skip occupied names in sequence |
+| Release old names | Allow immediate reuse for a simple rule | Require a holding period, history and expiry rules | A. Compare current names only |
 
-## 8. MVP 与后续迭代
+## 8. MVP and future iterations
 
-MVP 覆盖 US-01、US-02、US-03。后续可按反馈评估昵称保留期与设备管理。
+The MVP covers US-01, US-02 and US-03. Revisit name holding periods and device management based on feedback.
 
-## 9. 待解决的问题
+## 9. Open questions
 
-迁移演练时需核实真实数据的重名规模、锁表时长和改名清单的保留期限。
+During migration rehearsals, verify the actual number of duplicates, table lock duration and how long the rename log should be retained.

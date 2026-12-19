@@ -1,101 +1,101 @@
-# 实施计划 — 已完成借用的物主评价
+# Implementation plan — Lender reviews after completed loans
 
-**功能规格**　[已确认的物主评价规格](fiche.md)
+**Feature specification** [Confirmed lender review specification](fiche.md)
 
-**状态**　已确认
+**Status** Confirmed
 
-## 1. 实施范围
+## 1. Scope
 
-MVP 覆盖物主结束借用（US-01）、借用者留下评价（US-02）和访客查看物主信誉（US-03）。修改评价、给借用者评分、内容审核和评论列表均在本版范围外。
+The MVP covers owner confirmation of returns (US-01), borrower reviews (US-02) and public lender reputation (US-03). Editing reviews, rating borrowers, moderation and comment lists are out of scope.
 
-以下应用路径和命令以仓库根目录为基准。按 `AGENTS.md` 准备本地环境后，运行 `docker compose up -d --build`。每步完成后运行该步验证及后端全量回归 `docker compose run --rm backend pytest`。
+Use paths and commands relative to the repository root. Prepare the local environment as described in `AGENTS.md` and run `docker compose up -d --build`. After each step, run its checks and the full backend suite with `docker compose run --rm backend pytest`.
 
-## 2. 已定决策
+## 2. Decisions
 
-- 物主确认实际归还后，才能把自己的活动预约从 `active` 改为 `terminee`。独立的结束入口保留现有 PATCH 仅用于取消的契约。
-- 每次已完成的预约只允许该借用者评价一次。评分为 1 至 5 的整数，文字可选，提交后锁定。身份来自 `CurrentUser`，服务层判断权限和状态，数据库保证唯一性。
-- 访客打开详情页时，按物主汇总所有物品的每条评价。每条评价权重相同。公开信息限于均分和条数，网站文案使用英文。
+- Only the owner can change an `active` reservation to `terminee` after confirming the actual return. A separate endpoint keeps PATCH exclusive to cancellation.
+- Only the borrower may review each completed reservation once. Require an integer from 1 to 5, allow optional text and lock the review on submission. Use `CurrentUser` for identity, services for authorization and state checks, and database constraints for uniqueness.
+- On each detail request, compute the owner's rating across all items, weighting each review equally. Publish only the average and count. Use English throughout the website.
 
-## 3. 实施步骤
+## 3. Implementation steps
 
-### 步骤 1 — 物主结束借用
+### Step 1 — Owner confirms a return
 
-**文件**　`backend/app/services/reservation.py`、`backend/app/routers/reservations.py`、`backend/tests/test_reservations.py`。
+**Files** `backend/app/services/reservation.py`, `backend/app/routers/reservations.py`, `backend/tests/test_reservations.py`.
 
-新增 `POST /reservations/{reservation_id}/complete`。复用 `ReservationRepository.get(lock=True)` 锁定预约，通过物品核对物主身份。只有物主可结束活动预约。更新后刷新并返回 200 和现有 `ReservationRead`。与取消操作共用行锁，确保两个操作只有一个成功。
+Add `POST /reservations/{reservation_id}/complete`. Lock the reservation with `ReservationRepository.get(lock=True)` and verify ownership through its item. Only the owner may complete an active loan. Flush the update and return 200 with the existing `ReservationRead`. Share the row lock with cancellation so only one operation can succeed.
 
-覆盖 AC-01.1 至 AC-01.5。用 Alice、Bob、Charlie 分别模拟物主、借用者和第三人。检查缺少登录 401、非物主 403、预约缺失 404、已取消或已结束 409。重新查询确认状态，保留 PATCH 提交 `terminee` 返回 422 的回归测试。
+Cover AC-01.1 through AC-01.5. Use Alice as owner, Bob as borrower and Charlie as a third party. Check 401 when signed out, 403 for non-owners, 404 for missing reservations and 409 for cancelled or completed loans. Read back the status and keep the regression test expecting 422 for PATCH with `terminee`.
 
 ```bash
 docker compose run --rm backend pytest tests/test_reservations.py tests/test_auth.py
 ```
 
-### 步骤 2 — 建立评价表和数据约束
+### Step 2 — Create the review table and constraints
 
-**文件**　新增 `backend/app/models/avis.py`、`backend/alembic/versions/<新修订号>_create_avis.py`、`backend/tests/test_avis_constraints.py`，在 `backend/app/models/__init__.py` 注册模型。
+**Files** Add `backend/app/models/avis.py`, `backend/alembic/versions/<revision>_create_avis.py` and `backend/tests/test_avis_constraints.py`. Register the model in `backend/app/models/__init__.py`.
 
-在 `08f63883bba8` 之后新增迁移。创建 `avis` 表，含主键 `id`、非空整数 `reservation_id`、非空整数 `note`、可空文本 `commentaire`。使用具名外键指向 `reservations.id`，沿用预约的级联删除，增加具名 `UNIQUE (reservation_id)` 和 `CHECK (note BETWEEN 1 AND 5)`。写出第 5 节的回滚操作。
+Add a migration after `08f63883bba8`. Create `avis` with primary key `id`, required integers `reservation_id` and `note`, and nullable text `commentaire`. Name the foreign key to `reservations.id`, retain cascading deletion and add named `UNIQUE (reservation_id)` and `CHECK (note BETWEEN 1 AND 5)` constraints. Implement the rollback in section 5.
 
-支撑 AC-02.1、AC-02.5、AC-02.6、AC-02.7。直接插入数据验证边界 1 和 5、空评论、重复预约、孤立外键及越界评分。每次预期失败用独立事务或保存点，检查实际违反的约束。另执行第 5 节的迁移往返验证。
+Support AC-02.1, AC-02.5, AC-02.6 and AC-02.7. Use direct inserts to check 1 and 5, null comments, duplicate reservations, orphan references and out-of-range ratings. Isolate each expected failure in a transaction or savepoint and check the violated constraint. Also run the migration round trip in section 5.
 
 ```bash
 docker compose run --rm backend pytest tests/test_avis_constraints.py
 ```
 
-### 步骤 3 — 实现评价业务规则
+### Step 3 — Implement review rules
 
-**文件**　新增 `backend/app/repositories/avis.py`、`backend/app/services/avis.py`、`backend/tests/test_avis_service.py`。
+**Files** Add `backend/app/repositories/avis.py`, `backend/app/services/avis.py` and `backend/tests/test_avis_service.py`.
 
-服务锁定预约，检查存在性、借用者身份、已结束状态和重复提交。仓储插入并刷新，识别预约唯一约束冲突，沿用现有事务边界回滚并返回业务冲突。仅提供创建操作。
+Lock the reservation in the service and check existence, borrower identity, completion and duplicate submissions. Insert and flush in the repository. Identify reservation uniqueness violations, roll back at the existing transaction boundary and return a business conflict. Expose creation only.
 
-支撑 AC-02.1、AC-02.3 至 AC-02.5、AC-02.7 和 AC-02.8。验证拒绝时原记录完整。用独立测试库中已提交的预约和两个独立会话同时提交，断言一次成功、一次冲突、只保留一条，测试后清理数据。
+Support AC-02.1, AC-02.3 through AC-02.5, AC-02.7 and AC-02.8. Check that rejections preserve existing data. In an isolated test database, submit against one committed reservation from two independent sessions concurrently. Expect one success, one conflict and one stored review. Clean up afterwards.
 
 ```bash
 docker compose run --rm backend pytest tests/test_avis_service.py
 ```
 
-### 步骤 4 — 开放评价接口并提供已评价标记
+### Step 4 — Expose reviews and indicate prior submissions
 
-**文件**　新增 `backend/app/schemas/avis.py`、`backend/tests/test_avis.py`，扩展 `backend/app/schemas/reservation.py`、`backend/app/repositories/reservation.py`、`backend/app/routers/reservations.py`、`backend/tests/test_reservations.py`。
+**Files** Add `backend/app/schemas/avis.py` and `backend/tests/test_avis.py`. Extend `backend/app/schemas/reservation.py`, `backend/app/repositories/reservation.py`, `backend/app/routers/reservations.py` and `backend/tests/test_reservations.py`.
 
-新增 `POST /reservations/{reservation_id}/avis`。Pydantic 严格校验整数评分、可选文字并拒绝额外字段。调用步骤 3 的服务，成功返回 201。为受保护的预约列表增加专用响应模型，使用 SQL EXISTS 一次查询每条预约的 `has_review`，保留原有访问过滤及分页。更新列表响应断言，验证评价前后标记变化。
+Add `POST /reservations/{reservation_id}/avis`. Use Pydantic for strict integer ratings, optional text and rejection of extra fields. Call the service from step 3 and return 201. Add a dedicated response model for the protected reservation list. Use SQL EXISTS to retrieve `has_review` for every reservation in one query, preserving access filters and pagination. Update response assertions and check the flag before and after submission.
 
-覆盖 AC-02.1 至 AC-02.8。用步骤 1 准备结束状态，验证未登录 401、他人提交 403、预约缺失 404、状态或重复冲突 409、输入无效 422。传入 0、6、小数、布尔值和伪造身份字段均应失败。检查两次提交后只有首条记录，尝试 PUT 或 PATCH 后原文和评分仍一致。
+Cover AC-02.1 through AC-02.8. Use step 1 to complete loans. Check 401 for anonymous requests, 403 for other users, 404 for missing reservations, 409 for invalid states or duplicates and 422 for invalid input. Reject 0, 6, fractions, booleans and forged identity fields. Verify that a second submission leaves only the first review and that PUT or PATCH preserves the original text and rating.
 
 ```bash
 docker compose run --rm backend pytest tests/test_avis.py tests/test_reservations.py
 ```
 
-### 步骤 5 — 在物品详情读取物主信誉
+### Step 5 — Read lender reputation on item detail pages
 
-**文件**　`backend/app/repositories/avis.py`、`backend/app/services/item.py`、`backend/app/schemas/item.py`、`backend/app/routers/items.py`、`backend/tests/test_items.py`。
+**Files** `backend/app/repositories/avis.py`, `backend/app/services/item.py`, `backend/app/schemas/item.py`, `backend/app/routers/items.py`, `backend/tests/test_items.py`.
 
-为公开的 `GET /items/{item_id}` 定义详情响应，在原字段上增加 `rating_average` 和 `review_count`。复用物品查询取得物主 ID，通过评价、预约、物品联表一次计算 AVG 和 COUNT。无评价返回 null 和 0。保持创建、列表与更新响应契约。调整现有创建后重读的全量相等断言，逐一验证原字段及新字段的默认值。
+Extend the public `GET /items/{item_id}` detail response with `rating_average` and `review_count`. Obtain the owner ID from the existing item lookup. Join reviews, reservations and items to compute AVG and COUNT in one query. Return null and 0 when there are no reviews. Preserve creation, list and update contracts. Adjust the full equality assertion after creation to check existing fields and new defaults individually.
 
-覆盖 AC-03.1 至 AC-03.3。用同一物主两件物品、另一物主和匿名请求验证统计范围。加入数量不同的多组评分，检查按评价加权。写入新评价后重读另一件物品验证实时结果。
+Cover AC-03.1 through AC-03.3 with two items from one owner, another owner and anonymous requests. Use unequal group sizes to check equal weighting per review. Read a different item after posting a new review to confirm immediate updates.
 
 ```bash
 docker compose run --rm backend pytest tests/test_items.py tests/test_avis.py
 ```
 
-### 步骤 6 — 接通英文详情页
+### Step 6 — Connect the English detail page
 
-**文件**　`frontend/app/api_client.py`、`frontend/app/routers/items.py`、`frontend/app/routers/reservations.py`、`frontend/app/templates/items/detail.html`、`frontend/app/templates/base.html`、`frontend/app/main.py`、`frontend/tests/test_auth.py`，新增 `frontend/tests/test_avis.py`。
+**Files** `frontend/app/api_client.py`, `frontend/app/routers/items.py`, `frontend/app/routers/reservations.py`, `frontend/app/templates/items/detail.html`, `frontend/app/templates/base.html`, `frontend/app/main.py`, `frontend/tests/test_auth.py` and new `frontend/tests/test_avis.py`.
 
-- 详情页公开展示物主均分（保留一位小数）和条数，区分 review 与 reviews。无评价时显示 “No reviews yet”。使用现有 `me` 和当前用户可见的预约确定按钮。物主在活动预约旁看到 “Complete loan”，借用者在已结束且尚未评价的预约旁看到 “Leave a review”。保留取消功能。
-- 通过前端 POST 表单调用后端，转发当前请求的令牌。评分控件只提供 1 至 5，转发为 JSON 整数。成功后以 303 返回详情页。重复提交显示 “You have already reviewed this loan.”，保留第一次评价。401 沿用登录跳转，对权限、资源、状态和校验错误提供英文反馈。
-- 将涉及的详情页、公共导航、状态和提示文案切换为英文，同步已有导航测试。用 TestClient 和模拟 API 覆盖角色可见性、令牌转发、成功跳转、重复评价及匿名访问，对照第 4 节全部标准补充界面断言。
+- Show the public average to one decimal place and the count with “review” or “reviews”. Show “No reviews yet” for zero reviews. Use `me` and visible reservations to show “Complete loan” for owners of active loans and “Leave a review” for borrowers of completed, unreviewed loans. Keep cancellation available.
+- Submit frontend POST forms to the backend with the current request's token. Offer only 1–5 and forward a JSON integer. Redirect to the detail page with 303 on success. For duplicates, show “You have already reviewed this loan.” and preserve the first review. Keep the login redirect on 401 and provide English feedback for permission, resource, state and validation errors.
+- Translate affected detail pages, shared navigation, statuses and messages into English. Update navigation tests. Use TestClient and a mocked API to check role visibility, token forwarding, redirects, duplicates and anonymous access. Add UI assertions against all criteria in section 4.
 
 ```bash
 docker compose run --rm frontend python -m unittest discover -s tests -v
 docker compose run --rm backend pytest
 ```
 
-## 4. 验收标准与测试的对应关系
+## 4. Acceptance criteria and tests
 
-下表为计划编写的后端验收测试及对应步骤。步骤 6 另行验证页面行为。
+The table maps planned backend tests to steps. Step 6 separately verifies page behavior.
 
-| 验收标准 | 测试 | 步骤 |
+| Acceptance criterion | Test | Step |
 |---|---|---|
 | AC-01.1 | `test_ac_01_1_owner_completes_active_loan` | 1 |
 | AC-01.2 | `test_ac_01_2_anonymous_completion_401` | 1 |
@@ -114,15 +114,15 @@ docker compose run --rm backend pytest
 | AC-03.2 | `test_ac_03_2_lender_without_reviews` | 5 |
 | AC-03.3 | `test_ac_03_3_new_review_refreshes_rating` | 5 |
 
-## 5. 迁移与回滚
+## 5. Migration and rollback
 
-`upgrade()` 只创建评价表及其约束，`downgrade()` 执行 `op.drop_table("avis")`。保留原有用户、物品和预约。pytest 通过 ORM 建表，需另外演练真实迁移。
+`upgrade()` creates only the review table and constraints. `downgrade()` runs `op.drop_table("avis")`. Preserve existing users, items and reservations. Since pytest creates tables through the ORM, rehearse the actual migration separately.
 
-在独立的本地演练库中准备历史预约，将该库连接地址设为当前终端的 `AVIS_DRILL_URL`。使用后端容器可访问的地址。以下命令覆盖数据库连接及自动升级入口，先确认演练库位于初始版本，再逐步检查升级、降级和重新升级结果。
+Prepare historical reservations in an isolated local database. Set `AVIS_DRILL_URL` in the current shell to a URL reachable from the backend container. These commands override the connection and automatic upgrade entrypoint. Confirm the starting revision before checking upgrade, downgrade and re-upgrade.
 
 ```bash
 avis_migrate() {
-  docker compose run --rm --entrypoint alembic -e DATABASE_URL="${AVIS_DRILL_URL:?请配置独立演练库}" backend "$@"
+  docker compose run --rm --entrypoint alembic -e DATABASE_URL="${AVIS_DRILL_URL:?Set the URL of an isolated rehearsal database}" backend "$@"
 }
 avis_migrate current
 avis_migrate upgrade head
@@ -131,12 +131,12 @@ avis_migrate upgrade head
 avis_migrate check
 ```
 
-每次迁移后比对预约 ID 和状态，确认升级后约束齐全、降级后仅移除评价表。交付后若需撤回，先停止评价写入并备份评价数据。优先回退应用并保留新增表。确需降级时使用含新迁移的版本执行回滚，删除表会丢失其中的评价，恢复时需重新升级并导入备份。
+Compare reservation IDs and statuses after each migration. Verify constraints after upgrade and removal of only the review table after downgrade. To withdraw the feature, stop review writes and back up reviews first. Prefer reverting the application while retaining the new table. If a downgrade is necessary, run it from a version containing the new migration. Dropping the table loses reviews. Upgrade again and import the backup to restore them.
 
-## 6. 手动验收
+## 6. Manual acceptance
 
-1. 打开 `http://localhost:8080/items`。准备同一物主的相机和帐篷、另一位尚无评价的物主及其物品。准备借用者账号。
-2. 借用者预约相机。确认其看不到结束按钮，借用结束前也不能评价。切换到物主，点击 “Complete loan”，检查状态为 “Completed”，结束按钮消失。
-3. 借用者在两个标签页打开同一评价表单。先提交 4 分和文字，再从另一页重复提交。确认出现英文重复提示，刷新后表单消失，仍只有首次评价。
-4. 再完成一次相机借用，提交 5 分并留空评论。退出登录，打开帐篷详情页，核对 “Lender rating: 4.5/5 · 2 reviews”。另一位物主的页面应显示 “No reviews yet”。
-5. 给第三次已完成借用评 3 分，重新打开帐篷页面，核对 “Lender rating: 4.0/5 · 3 reviews”。
+1. Open `http://localhost:8080/items`. Prepare a camera and tent owned by one lender, an item from a second lender with no reviews, and a borrower account.
+2. Reserve the camera as the borrower. Check that the completion button is hidden and reviews are unavailable. As the owner, select “Complete loan”. Verify “Completed” and that the button disappears.
+3. Open the same review form in two borrower tabs. Submit a 4 with text, then submit again in the second tab. Verify the English duplicate message, that the form disappears after refresh and that only the first review remains.
+4. Complete another camera loan and submit a 5 with no comment. Sign out and open the tent page. Check “Lender rating: 4.5/5 · 2 reviews”. The second owner's page should show “No reviews yet”.
+5. Rate a third completed loan 3 and reopen the tent page. Check “Lender rating: 4.0/5 · 3 reviews”.

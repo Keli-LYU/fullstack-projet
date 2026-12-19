@@ -1,99 +1,99 @@
-# 功能规格 — 已完成借用的物主评价
+# Feature specification — Lender reviews after completed loans
 
-**状态**　已确认
+**Status** Confirmed
 
-**作者**　GearShare 项目组，Codex 协助起草
+**Author** GearShare project team, with drafting assistance from Codex
 
-**日期**　2026-12-11
+**Date** 2026-12-11
 
-## 1. 问题
+## 1. Problem
 
-课程调查中，10 位用户有 6 位表示向陌生人借物时会犹豫。潜在借用者难以判断物主是否可靠，多位物主也提到，过去顺利完成的借用很难为下一次出借积累信誉。
+In the course survey, 6 out of 10 users said they would hesitate to borrow from a stranger. Prospective borrowers find it hard to judge a lender's reliability. Several owners also said that successful loans do little to build trust for the next one.
 
-## 2. 假设与衡量指标
+## 2. Hypothesis and metrics
 
-如果潜在借用者能在物品页面看到该物主以往借用的反馈，他们向陌生物主借物时的顾虑会减少。上线后对体验过该页面的用户重复调查，比较回答“会犹豫”的人数占比与课程基线 6/10，同时记录样本人数。占比下降支持这一假设。
+Seeing feedback from a lender's previous loans on the item page should make people less hesitant to borrow from unfamiliar owners. After release, repeat the survey with users who have seen the page. Record the sample size and compare the proportion who would hesitate with the course baseline of 6/10. A lower proportion supports the hypothesis.
 
-## 3. 涉及的用户
+## 3. Users affected
 
-- 物主确认一次借用已经完成，并通过真实的出借经历积累信誉。
-- 借用者在借用结束后反馈本次体验。
-- 潜在借用者在预约前了解该物主以往的评价。
+- Owners confirm returns and build a reputation through actual loans.
+- Borrowers share feedback when a loan ends.
+- Prospective borrowers check the lender's reputation before booking.
 
-## 4. 用户故事与验收标准
+## 4. User stories and acceptance criteria
 
-每行按 Given / When / Then 排列。网站向用户显示的文案使用英文。
+Each row follows Given / When / Then. All website copy is in English.
 
-### US-01 — 物主结束借用
+### US-01 — Owners complete loans
 
-作为物主，我希望确认物品已归还，以便借用者评价这次经历。
+As an owner, I want to confirm a return so that the borrower can review the experience.
 
-| 编号 | Given 前提 | When 操作 | Then 可观察结果 |
+| ID | Given | When | Then |
 |---|---|---|---|
-| AC-01.1 | 我是物主，预约进行中 | 我选择 “Complete loan” | 预约显示为 “Completed” |
-| AC-01.2 | 我尚未登录 | 我尝试结束借用 | 系统要求登录，预约状态不变 |
-| AC-01.3 | 我已登录但不是该物主 | 我尝试结束借用 | 操作被拒绝，预约状态不变 |
-| AC-01.4 | 我是物主，预约已取消或已结束 | 我尝试结束借用 | 两种状态下都不能再次结束，原状态保留 |
-| AC-01.5 | 我已登录，目标预约不存在 | 我尝试结束借用 | 系统提示找不到预约 |
+| AC-01.1 | I own the item and the reservation is active | I select “Complete loan” | The reservation shows “Completed” |
+| AC-01.2 | I am signed out | I try to complete a loan | I am asked to sign in and the status stays unchanged |
+| AC-01.3 | I am signed in as someone other than the owner | I try to complete the loan | The action is refused and the status stays unchanged |
+| AC-01.4 | I own the item and the reservation is cancelled or completed | I try to complete it | Both states prevent completion and the original status remains |
+| AC-01.5 | I am signed in and the reservation does not exist | I try to complete it | I see a message that the reservation could not be found |
 
-### US-02 — 借用者留下评价
+### US-02 — Borrowers leave reviews
 
-作为借用者，我希望对已完成的借用评分，并自行决定是否补充文字。
+As a borrower, I want to rate a completed loan and choose whether to add a comment.
 
-| 编号 | Given 前提 | When 操作 | Then 可观察结果 |
+| ID | Given | When | Then |
 |---|---|---|---|
-| AC-02.1 | 我是该预约的借用者，借用已完成且尚未评价 | 我提交 1 至 5 的整数评分 | 系统保存评价并确认成功，有无文字均可提交 |
-| AC-02.2 | 我尚未登录 | 我提交评价 | 系统要求登录，未产生评价 |
-| AC-02.3 | 我已登录，但不是该预约的借用者 | 我提交评价 | 操作被拒绝，未产生评价 |
-| AC-02.4 | 我是借用者，预约进行中或已取消 | 我提交评价 | 两种状态下均被拒绝 |
-| AC-02.5 | 同一预约已收到一次评价 | 我再次提交 | 原评价保留，总数仍为一条 |
-| AC-02.6 | 该预约符合评价条件 | 我提交 0、6 或非整数评分 | 系统要求输入 1 至 5 的整数，未产生评价 |
-| AC-02.7 | 我已登录，目标预约不存在 | 我提交评价 | 系统提示找不到预约，未产生评价 |
-| AC-02.8 | 我已经提交评价 | 我尝试修改评分或文字 | 原评分和文字保持不变 |
+| AC-02.1 | I borrowed the item and have yet to review the completed loan | I submit an integer rating from 1 to 5 | The review is saved and confirmed, with or without a comment |
+| AC-02.2 | I am signed out | I submit a review | I am asked to sign in and no review is created |
+| AC-02.3 | I am signed in as someone other than the borrower | I submit a review | The submission is rejected and no review is created |
+| AC-02.4 | I am the borrower and the reservation is active or cancelled | I submit a review | Both states prevent submission |
+| AC-02.5 | The reservation already has a review | I submit again | The original review remains the only one |
+| AC-02.6 | The loan is eligible for review | I submit 0, 6 or a non-integer | I am asked for an integer from 1 to 5 and no review is created |
+| AC-02.7 | I am signed in and the reservation does not exist | I submit a review | I see a missing reservation message and no review is created |
+| AC-02.8 | I have submitted a review | I try to edit its rating or text | Both remain unchanged |
 
-### US-03 — 访客查看物主信誉
+### US-03 — Visitors see a lender's reputation
 
-作为访客，我希望在物品详情页了解物主在所有物品上的出借记录，以便决定是否借用。
+As a visitor, I want to see the owner's track record across all items on an item page so that I can decide whether to borrow.
 
-| 编号 | Given 前提 | When 操作 | Then 可观察结果 |
+| ID | Given | When | Then |
 |---|---|---|---|
-| AC-03.1 | 同一物主的相机收到 4 分和 5 分，帐篷还没有评价 | 访客打开帐篷详情页 | 无需登录即可看到 “Lender rating: 4.5/5 · 2 reviews” |
-| AC-03.2 | 该物主没有评价，其他物主有评价 | 访客打开该物主的物品页面 | 显示 “No reviews yet”，没有平均分 |
-| AC-03.3 | 借用者刚提交了新评价 | 访客重新打开该物主另一件物品的页面 | 平均分和数量已计入新评价 |
+| AC-03.1 | The owner's camera has ratings of 4 and 5 and their tent has no reviews | A visitor opens the tent page | “Lender rating: 4.5/5 · 2 reviews” appears without signing in |
+| AC-03.2 | Only other owners have reviews | A visitor opens this owner's item page | “No reviews yet” appears without an average |
+| AC-03.3 | A borrower has just submitted a review | A visitor reopens another item by the same owner | The average and count include the new review |
 
-## 5. 范围外事项
+## 5. Out of scope
 
-本版不提供修改评价、给借用者评分、内容审核或评论列表。
+Editing reviews, rating borrowers, content moderation and comment lists are excluded.
 
-## 6. 技术评估
+## 6. Technical assessment
 
-以下路径相对于仓库根目录。
+All paths are relative to the repository root.
 
-| 层级 | 现状与影响 |
+| Layer | Current state and impact |
 |---|---|
-| 数据库 | `backend/app/models/reservation.py` 已允许 `terminee`。新增评价表及迁移，用具名外键关联预约，用唯一约束保证每个预约一条评价，用整数列和检查约束限定 1 至 5 分。 |
-| 服务与授权 | `backend/app/services/reservation.py` 的现有访问检查同时允许物主和借用者。结束时单独检查物主及活动状态，评价时检查借用者及已结束状态；操作者来自已验证身份。 |
-| API 与缺失的前置条件 | `backend/app/routers/reservations.py` 的更新操作目前只调用取消逻辑，缺少结束借用入口。还需新增评价入口。结束成功返回 200，评价创建返回 201；未认证、无权、预约不存在、状态冲突和评分无效分别对应 401、403、404、409 和 422。 |
-| 读取与前端 | `backend/app/schemas/item.py` 的物品响应带有物主信息，可加入该物主的评价数量和平均分。`frontend/app/templates/items/detail.html` 需显示英文信誉摘要，并向有权用户提供结束借用或评价操作。 |
+| Database | `backend/app/models/reservation.py` already allows `terminee`. Add a review table and migration with a named foreign key to reservations, a unique constraint for one review per reservation and an integer rating with a range check of 1–5. |
+| Services and authorization | The access check in `backend/app/services/reservation.py` allows both parties. Completion requires the owner and an active loan. Reviews require the borrower and a completed loan. Use the verified identity. |
+| API and missing prerequisites | Updates in `backend/app/routers/reservations.py` currently only cancel loans. Add completion and review endpoints. Return 200 on completion, 201 on review creation, 401 for missing authentication, 403 for insufficient permissions, 404 for a missing reservation, 409 for a state conflict and 422 for an invalid rating. |
+| Reads and frontend | Extend the item response in `backend/app/schemas/item.py`, which already includes the owner, with a review count and average. Show the English summary and eligible actions in `frontend/app/templates/items/detail.html`. |
 
-**风险**　并发评价可能重复计数，数据库唯一约束应覆盖同时提交的情况。迁移后保留历史预约状态。读取摘要时按物主聚合，避免逐个加载该物主的物品和评价。
+**Risks** Concurrent submissions could inflate counts. Enforce uniqueness in the database. Preserve historical reservation states during migration. Aggregate by owner without loading each item and review individually.
 
-**工作量**　M。改动涉及预约状态转换、评价存储与授权、信誉统计，以及详情页上的完整操作流程。
+**Effort** M. The work spans reservation transitions, review storage and permissions, reputation statistics and the full item detail flow.
 
-## 7. 选项与权衡
+## 7. Options and trade-offs
 
-| 问题 | 方案与影响 | 决定及理由 |
+| Question | Options and effects | Decision and rationale |
 |---|---|---|
-| 信誉归属 | 按物主汇总可跨物品展示以往经历；按物品汇总能反映单件物品的体验。 | 按物主跨物品汇总，帮助访客判断该物主是否可靠。 |
-| 借用何时结束 | 物主手动确认可以反映实际归还时间；到期自动结束可减少操作，但可能早于归还。 | 仅由物主手动确认归还，因为预约到期时物品可能尚未归还。 |
-| 谁能评价、能否修改 | 每次已完成的预约由借用者评价一次并锁定，可避免重复计分；允许更新可以纠正误填。 | 每次已完成的预约仅由该借用者评价一次，提交后锁定，使一次借用只影响信誉一次。 |
-| 如何收集反馈 | 1 至 5 的整数评分便于比较，可选文字允许补充背景；强制文字能提供细节，也增加填写成本。 | 使用 1 至 5 的整数评分，文字可选，方便比较并允许借用者补充背景。 |
-| 何时生成信誉摘要 | 读取时计算平均分和数量，容易保持一致；预先存储可降低读取成本，但需要同步更新。 | 打开详情页时计算平均分和数量，使新评价能立即反映在该物主的所有物品页。 |
+| Whose reputation? | Aggregating by owner shows experience across items. Item-level ratings describe individual items. | Aggregate by owner to help visitors judge reliability. |
+| When does a loan end? | Manual confirmation reflects actual returns. Automatic expiry saves a step but may precede return. | Only the owner confirms the return because the item may still be out when the booking expires. |
+| Who can review and edit? | Locking one review per completed loan prevents double counting. Editing would allow corrections. | Only the borrower may review once. Lock submissions so each loan affects reputation once. |
+| How is feedback collected? | Integer ratings from 1 to 5 are comparable. Optional text adds context. Requiring text adds effort. | Use an integer rating from 1 to 5 with optional text for context. |
+| When is the summary calculated? | Computing on read keeps results consistent. Storing aggregates makes reads cheaper but requires synchronization. | Calculate the average and count on each detail request so every item reflects new feedback immediately. |
 
-## 8. MVP 与后续迭代
+## 8. MVP and future iterations
 
-MVP 包含 US-01 至 US-03。先让物主结束借用，再允许借用者留下评价，访客即可从该物主的物品页面查看信誉。若后续开放评论列表，再评估公开展示与审核的需求。
+The MVP includes US-01 through US-03. Owners complete loans, borrowers leave reviews and visitors see the owner's reputation on item pages. Revisit public visibility and moderation if a comment list is introduced.
 
-## 9. 待解决的问题
+## 9. Open questions
 
-项目负责人已确认上述取舍及理由，当前 MVP 的产品范围已确定。
+The project owner has confirmed these decisions and their rationale. The MVP scope is settled.

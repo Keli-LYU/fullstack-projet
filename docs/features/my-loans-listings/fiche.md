@@ -1,120 +1,120 @@
-# 功能规格 — My Loans & My Listings
+# Feature specification — My Loans & My Listings
 
-**状态**　首版范围已确认。按用户授权采用 [实施计划](plan.md) 第 2 节的选择。
+**Status** First release scope confirmed. The user approved the choices in section 2 of the [implementation plan](plan.md).
 
-**作者**　GearShare 项目组，Codex 协助起草
+**Author** GearShare project team, with drafting assistance from Codex
 
-**日期**　2026-12-19
+**Date** 2026-12-19
 
-## 1. 问题
+## 1. Problem
 
-学生需要逐个找回物品详情才能检查预约、取消或确认归还。物主也无法在网站上修改已发布的物品。证据来自用户反馈、现有导航和详情模板。API 已提供基础读写能力，但预约列表混合两个角色，物品列表没有本人范围，删除还可能连带清除评价。
+Students must find individual item pages to check bookings, cancel reservations or confirm returns. Owners cannot edit published items on the website. The evidence comes from user feedback, navigation and item detail templates. The API supports basic reads and writes, but the reservation list combines both roles, the item list lacks an owner-specific view and deleting an item can also erase reviews.
 
-## 2. 假设与衡量指标
+## 2. Hypothesis and metrics
 
-如果登录后能直接进入借还历史与物品管理，学生能更快找到要处理的记录。建议让 5 位试用者分别查找一笔已完成的借入、确认一笔借出、下架一件物品。每项至少 4 人在 60 秒内独立完成。技术验收要求越权访问和误删历史均为 0。尚无试用数据。
+Direct access to loan history and listing management after sign-in should help students find records faster. Ask five participants to find a completed borrowing, confirm a return as the lender and unlist an item. For each task, at least four should finish unaided within 60 seconds. Technical acceptance requires zero unauthorized accesses and zero accidental losses of history. No trial data is available yet.
 
-## 3. 涉及的用户
+## 3. Users affected
 
-同一学生可以同时是借用者和物主。访客可浏览上架的物品，个人管理需要登录。
+A student can be both a borrower and an owner. Visitors can browse listed items. Personal management requires sign-in.
 
-## 4. 用户故事与验收标准
+## 4. User stories and acceptance criteria
 
-### US-01 — 我的借入
+### US-01 — My borrowing history
 
-作为借用者，我希望集中查看自己的借入，以便找到每次借用的物品和物主。
+As a borrower, I want one place to see what I borrowed and who lent it to me.
 
-- **AC-01.1** Given 我有借入和借出记录，When 打开 My Loans 的 As Borrower，Then 仅展示我的借入、物品链接、物主昵称、起止日期和状态，已完成记录可查看评价状态或进入详情评价。
-- **AC-01.2** Given 未登录或登录过期，When 打开任一个人看板，Then 引导登录且不展示个人数据。
+- **AC-01.1** **Given** I have borrowed and lent items, **When** I select “As Borrower” in My Loans, **Then** I see only my borrowings, with item links, owner names, dates and statuses. Completed loans show the review status or a link to leave a review on the detail page.
+- **AC-01.2** **Given** I am signed out or my session has expired, **When** I open either dashboard, **Then** I am directed to sign in without seeing personal data.
 
-### US-02 — 管理借出和归还
+### US-02 — Manage loans and returns
 
-作为物主，我希望查看借出记录并确认归还，以便双方看到一致的状态。
+As an owner, I want to see my lending history and confirm returns so both parties see the same status.
 
-- **AC-02.1** Given 多位物主有预约，When 切换到 As Owner，Then 仅列出本人物品的预约和借用者昵称。
-- **AC-02.2** Given 我不是物主，When 尝试确认归还，Then 拒绝并保留原状态。
-- **AC-02.3** Given 我是物主且预约进行中，When 确认归还，Then 双方看到 Completed，不能再次确认。
-- **AC-02.4** Given 我是进行中预约的一方，When 取消预约，Then 双方看到 Cancelled，重复操作不会改变记录。
+- **AC-02.1** **Given** several owners have bookings, **When** I switch to “As Owner”, **Then** I see only bookings for my items and the borrowers' display names.
+- **AC-02.2** **Given** someone else owns the item, **When** I try to confirm a return, **Then** the action is refused and the status stays unchanged.
+- **AC-02.3** **Given** I own the item and the loan is active, **When** I confirm its return, **Then** both parties see “Completed” and a second confirmation is blocked.
+- **AC-02.4** **Given** I am either party to an active reservation, **When** I cancel it, **Then** both parties see “Cancelled” and repeated requests leave the record unchanged.
 
-### US-03 — 筛选与翻页
+### US-03 — Filters and pagination
 
-作为学生，我希望在当前角色下筛选历史，以便找到不同状态的记录。
+As a student, I want to filter history within my current role to find records by status.
 
-- **AC-03.1** Given 多页混合记录，When 选择 All、Active、Completed 或 Cancelled 并翻页，Then 按预约编号从新到旧显示匹配记录，保留筛选，无匹配时显示空状态。
-- **AC-03.2** Given 无效的角色、状态或分页参数，When 请求历史，Then 明确拒绝，不能得到未过滤的列表。
+- **AC-03.1** **Given** multiple pages of mixed records, **When** I select All, Active, Completed or Cancelled and change pages, **Then** matching records appear in descending reservation ID order. The filter persists and an empty state appears if nothing matches.
+- **AC-03.2** **Given** an invalid role, status or pagination parameter, **When** I request history, **Then** the request is explicitly rejected without returning an unfiltered list.
 
-### US-04 — 我的物品
+### US-04 — My listings
 
-作为物主，我希望在 My Listings 找到全部物品，以便管理已下架的物品。
+As an owner, I want to find all my items in My Listings so I can also manage unlisted ones.
 
-- **AC-04.1** Given 本人有多页上架和下架物品，When 查看并翻页，Then 两类物品均可找到，总数和可用数不随页码改变。
-- **AC-04.2** Given 还有其他物主，When 打开个人物品列表或尝试指定他人身份，Then 不能查到他人的管理数据。
+- **AC-04.1** **Given** several pages of listed and unlisted items, **When** I browse the pages, **Then** I can find both types and the total and available counts stay constant.
+- **AC-04.2** **Given** other owners exist, **When** I open my listings or try to specify someone else's identity, **Then** I cannot retrieve another owner's management data.
 
-### US-05 — 编辑和上下架
+### US-05 — Edit items and change availability
 
-作为物主，我希望更新物品信息和可借状态，以便控制新预约。
+As an owner, I want to edit item details and availability to control new bookings.
 
-- **AC-05.1** Given 本人已发布物品，When 编辑预填的标题、描述和日租价并保存，Then 展示新值，保留当前上下架状态。
-- **AC-05.2** Given 他人的物品，When 打开编辑表单或提交修改、上下架，Then 拒绝且物品不变。
-- **AC-05.3** Given 物品已有进行中的预约，When 下架，Then 网站公开列表隐藏该物品，详情仍可打开，拒绝新预约，原预约仍可管理。
-- **AC-05.4** Given 本人的下架物品，When 重新上架，Then 恢复展示并允许符合规则的新预约。
-- **AC-05.5** Given 无效标题或价格，When 保存，Then 显示英文错误并保留表单输入，原数据不变。
+- **AC-05.1** **Given** I have published an item, **When** I edit the prefilled title, description and daily rate and save, **Then** the new values appear and availability stays unchanged.
+- **AC-05.2** **Given** someone else owns the item, **When** I open the edit form or try to edit, unlist or relist it, **Then** access is denied and the item stays unchanged.
+- **AC-05.3** **Given** an item has an active reservation, **When** I unlist it, **Then** it disappears from the website catalog. Its detail page remains accessible, new bookings are refused and existing reservations remain manageable.
+- **AC-05.4** **Given** one of my items is unlisted, **When** I relist it, **Then** it appears again and accepts eligible bookings.
+- **AC-05.5** **Given** an invalid title or price, **When** I save, **Then** the page shows an English error, retains the form input and leaves stored data unchanged.
 
-### US-06 — 安全删除
+### US-06 — Safe deletion
 
-作为物主，我希望移除不再需要的物品，同时保留双方历史。
+As an owner, I want to remove unwanted items while preserving both parties' history.
 
-- **AC-06.1** Given 本人物品从未产生预约，When 在确认页取消或确认删除，Then 取消不产生改动，确认后物品消失。
-- **AC-06.2** Given 物品已有任意状态的预约，When 尝试删除，Then 提示只能下架，物品、预约和已有评价均保留。
-- **AC-06.3** Given 他人的物品，When 尝试删除，Then 拒绝且物品仍存在。
+- **AC-06.1** **Given** my item has never been booked, **When** I cancel or confirm deletion on the confirmation page, **Then** cancelling leaves it intact and confirming removes it.
+- **AC-06.2** **Given** an item has a reservation in any state, **When** I try to delete it, **Then** I am advised to unlist it instead. The item, reservations and reviews are preserved.
+- **AC-06.3** **Given** someone else owns the item, **When** I try to delete it, **Then** the request is refused and the item remains.
 
-### US-07 — 累计统计
+### US-07 — All-time totals
 
-作为学生，我希望查看各角色累计次数，以便了解借还情况。
+As a student, I want cumulative counts by role to understand my borrowing and lending activity.
 
-- **AC-07.1** Given 多页记录含三种状态，When 查看各角色统计和 My Listings 的累计借出，Then 按本人和角色汇总全量记录，累计借出只计 Completed，无记录时为零。
-- **AC-07.2** Given 未登录或试图指定其他用户，When 获取统计，Then 无法读取他人统计。
+- **AC-07.1** **Given** several pages of records across all three statuses, **When** I view role statistics and the lending total in My Listings, **Then** totals cover all my records for each role. Only completed loans count toward the lending total. Empty counts are zero.
+- **AC-07.2** **Given** I am signed out or try to specify another user, **When** I request statistics, **Then** I cannot read another user's figures.
 
-## 5. 范围外事项
+## 5. Out of scope
 
-不改变归还确认机制，不做支付、自动到期、评价表单迁移、批量删除或归档。历史展示当前物品标题及当前昵称。
+Keep the existing return confirmation process. Exclude payments, automatic expiry, relocating review forms, bulk deletion and archiving. History shows current item titles and display names.
 
-## 6. 技术评估
+## 6. Technical assessment
 
-### 6.1. 各层影响
+### 6.1. Impact by layer
 
-| 层级 | 影响 |
+| Layer | Impact |
 |---|---|
-| 数据库 | 使用现有索引、状态与可用性字段，无迁移。物品到预约再到评价均有级联删除 |
-| 业务模型 | 服务层按本人授权。删除与创建预约锁同一物品，持锁检查是否存在历史 |
-| API | 新增受保护的 GET /reservations/history、/reservations/stats、/items/mine。读取和更新 200，删除 204，认证 401，越权 403，缺失 404，冲突 409，校验 422 |
-| 授权 | 身份来自 CurrentUser。角色只选择本人参与方式，禁止传入任意账户查询 |
-| 前端 | /my-loans、/my-listings、编辑和确认页。通过 API 客户端访问后端，保留原详情操作 |
-| 缺失的前置条件 | 预约未保存当时价格，没有支付或市场参考数据，无法可靠计算收益、节省金额 |
+| Database | Reuse existing indexes, statuses and availability fields without migration. Deletes cascade from items to reservations and from reservations to reviews. |
+| Business model | Services authorize the current user. Deletion and booking creation lock the same item. Check for history while holding the lock. |
+| API | Add protected GET endpoints `/reservations/history`, `/reservations/stats` and `/items/mine`. Return 200 for reads and updates, 204 for deletion, 401 for failed authentication, 403 for forbidden actions, 404 for missing resources, 409 for conflicts and 422 for invalid input. |
+| Authorization | Derive identity from `CurrentUser`. Role selects how the current user participated. Clients cannot query an arbitrary account. |
+| Frontend | Add `/my-loans`, `/my-listings`, edit and confirmation pages. Use the API client and retain existing detail actions. |
+| Missing prerequisites | Reservations store no historical rate. Without payment data or market reference prices, earnings and savings cannot be calculated reliably. |
 
-### 6.2. 风险
+### 6.2. Risks
 
-防止用前端隐藏按钮代替后端授权。筛选先于分页，联表获取昵称，避免逐条查询。服务层保护覆盖应用删除入口，直接数据库删除仍有级联风险。
+Enforce permissions on the backend even when buttons are hidden. Filter before pagination and join display names to avoid per-row queries. Service protection covers application deletes. Direct database deletes still carry a cascade risk.
 
-### 6.3. 工作量预估
+### 6.3. Effort estimate
 
-L。跨两端的查询、并发删除保护、管理表单、权限矩阵和回归验证。
+L. Work spans both applications, queries, concurrent deletion safeguards, management forms, permission checks and regression tests.
 
-## 7. 选项与权衡
+## 7. Options and trade-offs
 
-| 问题 | 方案 A | 方案 B | 决定及理由 |
+| Question | Option A | Option B | Decision and rationale |
 |---|---|---|---|
-| 预约操作 | 看板直接处理，减少跳转 | 全部跳转详情，入口更少 | |
-| 收益 | 只计次数，无需迁移 | 新建价格快照，旧数据缺价 | |
-| 删除 | 有记录禁止删除，规则简单 | 归档保留历史，需新状态 | |
-| 下架 | 网站列表隐藏，保留直达链接 | 列表仍展示不可用物品 | |
+| Reservation actions | Handle directly on the dashboard to reduce navigation | Send all actions to the detail page for fewer entry points | |
+| Earnings | Count loans only, with no migration | Store price snapshots, leaving older records without rates | |
+| Deletion | Block deletion of items with history for a simple rule | Archive records to preserve history, requiring a new state | |
+| Unlisting | Hide items in the catalog but keep direct links | Continue displaying unavailable items in the catalog | |
 
-## 8. MVP 与后续迭代
+## 8. MVP and future iterations
 
-- **MVP**　US-01 至 US-07。
-- **V2**　US-08 在创建预约时保存价格快照，单独说明缺价历史和预估金额。
-- **以后处理**　US-09 在有可信的价格参考后评估节省费用。
+- **MVP** US-01 through US-07.
+- **V2** US-08. Capture rates when reservations are created. Identify historical records with missing prices and label estimates separately.
+- **Later** US-09. Evaluate savings once a reliable reference price is available.
 
-## 9. 待解决的问题
+## 9. Open questions
 
-V2 如何处理旧记录、选取参考价，以及如何区分实际付款和估算。首版选择见 [实施计划](plan.md)。
+How should V2 handle older records, choose reference prices and distinguish payments from estimates? See the [implementation plan](plan.md) for first-release decisions.
