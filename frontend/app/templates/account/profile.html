@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Account &amp; Profile — GearShare{% endblock %}
+{% block content %}
+<div class="account">
+  <h1>Account &amp; Profile</h1>
+  <section aria-labelledby="profile-heading">
+    <div>
+      <h2 id="profile-heading">Profile</h2>
+      <p>Your display name appears on your listings. Only you can see your email here.</p>
+    </div>
+    <form method="post" action="/account/profile">
+      {% if saved %}<p role="status" class="alerte alerte-succes">Your profile has been updated.</p>{% endif %}
+      {% if profile_error %}<p role="alert" class="alerte alerte-erreur" id="profile-error">{{ profile_error }}</p>{% endif %}
+      <label for="email">Email</label>
+      <input id="email" type="email" value="{{ account.email }}" readonly>
+      <label for="display-name">Display name</label>
+      <input id="display-name" name="display_name" value="{{ display_name }}" autocomplete="nickname"
+             required maxlength="80" aria-describedby="name-hint{% if profile_error %} profile-error{% endif %}"
+             {% if profile_error %}aria-invalid="true"{% endif %}>
+      <small id="name-hint">Choose a unique name, up to 80 characters.</small>
+      <button type="submit">Save changes</button>
+    </form>
+  </section>
+  <section aria-labelledby="password-heading">
+    <div>
+      <h2 id="password-heading">Change password</h2>
+      <p>Changing your password will sign you out on all devices, including this one.</p>
+    </div>
+    <form method="post" action="/account/password">
+      {% if password_error %}<p role="alert" class="alerte alerte-erreur">{{ password_error }}</p>{% endif %}
+      <input type="hidden" autocomplete="username" value="{{ account.email }}">
+      <label for="current-password">Current password</label>
+      <input id="current-password" type="password" name="current_password" required
+             autocomplete="current-password" maxlength="128">
+      <label for="new-password">New password</label>
+      <input id="new-password" type="password" name="new_password" required autocomplete="new-password"
+             minlength="12" maxlength="128" aria-describedby="password-hint">
+      <small id="password-hint">Use 12 to 128 characters and choose a different password.</small>
+      <label for="confirm-password">Confirm new password</label>
+      <input id="confirm-password" type="password" name="confirm_password" required
+             autocomplete="new-password" minlength="12" maxlength="128">
+      <button type="submit">Change password</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

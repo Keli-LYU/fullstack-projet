@@ -10,16 +10,17 @@ from app.templating import templates
 router = APIRouter()
 
 
-def auth_form(request, template, *, email="", display_name="", suivant=None, errors=None, status_code=200):
+def auth_form(request, template, *, email="", display_name="", suivant=None, errors=None, status_code=200,
+              password_changed=False):
     return templates.TemplateResponse(request, template, {
         "email": email, "display_name": display_name, "suivant": local_path(suivant),
-        "errors": errors or [],
+        "errors": errors or [], "password_changed": password_changed,
     }, status_code=status_code)
 
 
 @router.get("/connexion")
-def login_page(request: Request, suivant: str | None = None):
-    return auth_form(request, "auth/connexion.html", suivant=suivant)
+def login_page(request: Request, suivant: str | None = None, password_changed: str = ""):
+    return auth_form(request, "auth/connexion.html", suivant=suivant, password_changed=password_changed == "1")
 
 
 @router.post("/connexion")

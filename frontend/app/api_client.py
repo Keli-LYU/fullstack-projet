@@ -1,6 +1,8 @@
 import os
 from typing import Any
+
 import httpx
+
 
 class ApiError(Exception):
     def __init__(self, status_code: int, detail: Any):
@@ -17,7 +19,7 @@ class ApiError(Exception):
             for error in self.detail:
                 field = error.get("loc", ["request"])[-1]
                 if field == "display_name":
-                    messages.append("Enter a display name of 1 to 80 characters without null characters.")
+                    messages.append("Enter a display name of 1 to 80 characters.")
                 elif field == "note":
                     messages.append("Select a whole number from 1 to 5.")
                 elif field == "commentaire" and error.get("type") == "string_pattern_mismatch":
@@ -85,6 +87,14 @@ class ApiClient:
     def register(self, email, password, display_name):
         return self._request("POST", "/auth/register", json={
             "email": email, "password": password, "display_name": display_name,
+        })
+
+    def update_profile(self, display_name, *, token):
+        return self._request("PATCH", "/auth/me", token=token, json={"display_name": display_name})
+
+    def change_password(self, current_password, new_password, *, token):
+        return self._request("POST", "/auth/me/password", token=token, json={
+            "current_password": current_password, "new_password": new_password,
         })
 
     def me(self, *, token):

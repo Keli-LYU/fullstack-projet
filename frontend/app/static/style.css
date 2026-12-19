@@ -20,8 +20,10 @@ main {
 
 nav {
   display: flex;       /* aligne les liens sur une ligne */
-  gap: 1.5rem;
-  padding: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  padding: 0.8rem max(1rem, (100% - 960px) / 2);
   background: var(--couleur-principale);
 }
 
@@ -59,3 +61,55 @@ button {
 .alerte        { padding: 0.75rem; border-radius: 4px; }
 .alerte-erreur { background: #fee2e2; color: #991b1b; }
 .alerte-succes { background: #dcfce7; color: #166534; }
+
+nav .logo { font-size: 1.25rem; font-weight: 750; letter-spacing: -0.035em; }
+nav .items-link { margin-right: auto; }
+nav a:hover, nav [aria-current="page"] { text-decoration: underline; text-underline-offset: 0.35em; }
+nav button { border: 1px solid #ffffff80; cursor: pointer; font: inherit; padding: 0.35rem 0.75rem; }
+nav button:hover { background: #1e40af; }
+
+.account h1 { font-size: clamp(1.75rem, 5vw, 2.25rem); letter-spacing: -0.035em; }
+.account h2 { font-size: 1.25rem; margin: 0; letter-spacing: -0.02em; }
+.account section {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 1.5rem 4rem;
+  border-top: 1px solid var(--couleur-bordure);
+  padding: 2rem 0;
+}
+.account section div p { margin: 0.4rem 0 0; color: #475569; }
+.account form { max-width: 30rem; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+.account label { font-weight: 600; font-size: 0.95rem; }
+.account input + label, .account small + label { margin-top: 0.75rem; }
+.account input {
+  border: 1px solid #94a3b8;
+  border-radius: 0.4rem;
+  padding: 0.65rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+}
+.account input:read-only { color: #475569; background: #f1f5f9; border-color: #cbd5e1; }
+.account input[aria-invalid="true"] { border-color: #b91c1c; }
+.account input:focus-visible, .account button:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+.account small { color: #475569; font-size: 0.875rem; }
+.account .alerte { margin: 0 0 0.5rem; }
+.account button {
+  justify-self: start;
+  margin-top: 0.9rem;
+  padding: 0.65rem 1.15rem;
+  font: inherit;
+  font-weight: 600;
+  border-radius: 0.4rem;
+}
+.account button:hover { background: #1e40af; }
+
+@media (max-width: 680px) {
+  .account section { grid-template-columns: minmax(0, 1fr); padding: 1.5rem 0; }
+  .account form { max-width: none; }
+  nav { gap: 0.65rem; font-size: 0.9rem; }
+  nav .logo { font-size: 1.1rem; }
+}

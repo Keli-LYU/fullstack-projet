@@ -2,6 +2,9 @@
 {% block title %}Sign in — GearShare{% endblock %}
 {% block content %}
 <h1>Sign in</h1>
+{% if password_changed %}
+<p role="status" class="alerte alerte-succes">Password changed. Please sign in again.</p>
+{% endif %}
 {% for error in errors %}<p class="alerte alerte-erreur">{{ error }}</p>{% endfor %}
 <form method="post" action="/connexion">
   <input type="hidden" name="suivant" value="{{ suivant }}">
