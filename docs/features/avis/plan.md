@@ -8,7 +8,7 @@
 
 MVP 覆盖物主结束借用（US-01）、借用者留下评价（US-02）和访客查看物主信誉（US-03）。修改评价、给借用者评分、内容审核和评论列表均在本版范围外。
 
-以下应用路径和命令以仓库的 `seances/seance-4-webapp/tp/` 为基准。按根目录 `AGENTS.md` 准备本地环境后，运行 `docker compose up -d --build`。每步完成后运行该步验证及后端全量回归 `docker compose run --rm backend pytest`。
+以下应用路径和命令以仓库根目录为基准。按 `AGENTS.md` 准备本地环境后，运行 `docker compose up -d --build`。每步完成后运行该步验证及后端全量回归 `docker compose run --rm backend pytest`。
 
 ## 2. 已定决策
 

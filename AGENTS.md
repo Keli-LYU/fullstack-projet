@@ -2,8 +2,7 @@
 
 ## 技术栈与目录结构
 
-GearShare 应用位于 `seances/seance-4-webapp/tp/`。
-以下路径和命令均以该目录为基准。
+GearShare 应用位于仓库根目录，以下路径和命令均以根目录为基准。
 
 - `backend/` 提供 FastAPI 接口，使用 Pydantic、SQLAlchemy 和 PostgreSQL。
 - `backend/app/routers/` 定义 HTTP 路由并调用服务层。
@@ -22,7 +21,7 @@ GearShare 应用位于 `seances/seance-4-webapp/tp/`。
 ```bash
 docker compose up -d --build
 docker compose run --rm backend pytest
-docker compose run --rm frontend pytest
+docker compose run --rm frontend python -m unittest discover -s tests -v
 docker compose run --rm backend alembic revision --autogenerate -m "description"
 docker compose run --rm backend alembic upgrade head
 ```

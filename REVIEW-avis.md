@@ -10,8 +10,8 @@
 
 本记录汇总了在 GearShare「已完成借用的物主评价（`avis`）」功能开发后进行的独立审查、复审与验收过程中发现的问题、修正方案及验证结果：
 
-1. **第一轮审查（TP6 步骤 6，提交 `4034aa6`）**：对照规格、计划与审查清单逐层核查 API 输入校验、前端错误映射以及前后端测试断言有效性。
-2. **第二轮复审与验收（TP6 步骤 7，提交 `289a325` 及本次 PostgreSQL 17 升级）**：复核 `git diff main...HEAD` 变更范围、核对 16 项 `test_ac_*` 验收测试追踪表、在独立演练库执行 Alembic 升级/降级往返演练、在真实 Chrome 浏览器完成端到端 5 步验收，并对照 `PRESENTATION.md` 共同技术栈对齐数据库大版本。
+1. **第一轮审查（TP6 步骤 6，提交 `b6c9a18`）**：对照规格、计划与审查清单逐层核查 API 输入校验、前端错误映射以及前后端测试断言有效性。
+2. **第二轮复审、验收与独立仓库迁移（TP6 步骤 7）**：复核 `git diff main...HEAD` 变更范围、核对 16 项 `test_ac_*` 验收测试追踪表、在独立演练库执行 Alembic 升级/降级往返演练、在真实 Chrome 浏览器完成端到端 5 步验收，并迁移至独立项目仓库 `fullstack-projet`（根目录一键启动 + 对齐 PostgreSQL 17）。
 
 ---
 
@@ -19,10 +19,10 @@
 
 | 编号 | 类别 | 涉及文件 | 发现的问题 | 修正方案与状态 |
 |---|---|---|---|---|
-| R-01 | API 输入校验 / 数据库健壮性 | `seances/seance-4-webapp/tp/backend/app/schemas/avis.py` | `AvisCreate.commentaire` 未拦截空字节 `\x00`（`U+0000`），而 PostgreSQL `TEXT` 列不允许存储该字符，提交含 `\x00` 的评论会绕过 Schema 校验并在数据库层抛出未预期错误。 | **已修正（`4034aa6`）**：在 `AvisCreate.commentaire` 上增加 `Field(default=None, pattern=r"^[^\x00]*$")`，由 Pydantic 直接返回 `422`；新增 `test_invalid_comment_rejected_before_insert` 验证 `\x00` 被拒绝且不写入数据库，同时确认多行与 Unicode 文本（`"Très bien\n谢谢"`）可正常返回 `201`。 |
-| R-02 | 前端错误反馈与测试断言强度 | `seances/seance-4-webapp/tp/frontend/app/api_client.py`<br>`seances/seance-4-webapp/tp/frontend/app/routers/reservations.py`<br>`seances/seance-4-webapp/tp/frontend/tests/test_avis.py`<br>`seances/seance-4-webapp/tp/backend/tests/test_avis.py` | ① 前端处理 `422` 响应时未精细区分评分字段 `note` 与评论字段 `commentaire` 的校验错误；<br>② 前端测试原先直接硬编码 POST 路径与参数，未验证模板真实渲染出的表单结构；<br>③ 后端需明确验证多条已完成预约各自的 `has_review` 标记互不串扰。 | **已修正（`4034aa6`）**：<br>① 在 `ApiError.messages()` 中按字段与错误类型精准映射英文提示：`note` → `"Select a whole number from 1 to 5."`，`commentaire`（`string_pattern_mismatch`）→ `"Remove the null character from your comment."`；<br>② 在 `frontend/tests/test_avis.py` 引入 `HTMLParser`（`LoanForms`）解析真实渲染的 `<form>`、`<select>`、`<textarea>`、`<option>` 并补充 `test_bad_comment_does_not_report_a_rating_error`；<br>③ 在 `backend/tests/test_avis.py` 补充 `test_review_flag_is_specific_to_each_loan`。 |
-| R-03 | 变更范围控制（Scope） | `.vscode/settings.json`<br>`.gitignore` | 审查 `git diff main...HEAD --stat` 时发现提交 `9e5a5d0` 将本地 VS Code 配置 `.vscode/settings.json`（`"python.terminal.useEnvFile": true`）纳入了版本控制，不属于 `plan.md` 和 TP6 交付物范围。 | **已修正（`289a325`）**：在根目录 `.gitignore` 添加 `.vscode/`，执行 `git rm --cached -r .vscode` 将其移出 Git 追踪（保留本地工作区文件），`main...HEAD` 差异中已完全清除计划外 IDE 配置。 |
-| R-04 | 共同技术栈一致性 | `seances/seance-4-webapp/tp/docker-compose.yml` | 对照 `PRESENTATION.md` 第 4 节共同技术栈表格（要求 **PostgreSQL 17**），`docker-compose.yml` 中 `db` 服务仍使用 `image: postgres:16`。 | **已修正（本次更新）**：将 `db` 服务切换为 `image: postgres:17`，执行 `docker compose down -v` 清理与 PostgreSQL 17 不兼容的 16 版本旧数据卷后重建启动（实测版本 `PostgreSQL 17.12`），并在新版本上重新跑通迁移校验与前后端全量测试。 |
+| R-01 | API 输入校验 / 数据库健壮性 | `backend/app/schemas/avis.py` | `AvisCreate.commentaire` 未拦截空字节 `\x00`（`U+0000`），而 PostgreSQL `TEXT` 列不允许存储该字符，提交含 `\x00` 的评论会绕过 Schema 校验并在数据库层抛出未预期错误。 | **已修正（`b6c9a18`）**：在 `AvisCreate.commentaire` 上增加 `Field(default=None, pattern=r"^[^\x00]*$")`，由 Pydantic 直接返回 `422`；新增 `test_invalid_comment_rejected_before_insert` 验证 `\x00` 被拒绝且不写入数据库，同时确认多行与 Unicode 文本（`"Très bien\n谢谢"`）可正常返回 `201`。 |
+| R-02 | 前端错误反馈与测试断言强度 | `frontend/app/api_client.py`<br>`frontend/app/routers/reservations.py`<br>`frontend/tests/test_avis.py`<br>`backend/tests/test_avis.py` | ① 前端处理 `422` 响应时未精细区分评分字段 `note` 与评论字段 `commentaire` 的校验错误；<br>② 前端测试原先直接硬编码 POST 路径与参数，未验证模板真实渲染出的表单结构；<br>③ 后端需明确验证多条已完成预约各自的 `has_review` 标记互不串扰。 | **已修正（`b6c9a18`）**：<br>① 在 `ApiError.messages()` 中按字段与错误类型精准映射英文提示：`note` → `"Select a whole number from 1 to 5."`，`commentaire`（`string_pattern_mismatch`）→ `"Remove the null character from your comment."`；<br>② 在 `frontend/tests/test_avis.py` 引入 `HTMLParser`（`LoanForms`）解析真实渲染的 `<form>`、`<select>`、`<textarea>`、`<option>` 并补充 `test_bad_comment_does_not_report_a_rating_error`；<br>③ 在 `backend/tests/test_avis.py` 补充 `test_review_flag_is_specific_to_each_loan`。 |
+| R-03 | 变更范围控制（Scope） | `.vscode/settings.json`<br>`.gitignore` | 迁移前在原课程 fork 仓库审查时发现本地 VS Code 配置 `.vscode/settings.json` 被误纳入提交，不属于 `plan.md` 范围。 | **已修正**：在原仓库移出追踪，且新仓库根目录 `.gitignore` 自初始提交起即默认忽略 `.env`、`.vscode/` 与 `.idea/`，`main...HEAD` 差异中无任何计划外 IDE 配置。 |
+| R-04 | 共同技术栈一致性 | `docker-compose.yml` | 对照课程共同技术栈（要求 **PostgreSQL 17**），原 `docker-compose.yml` 中 `db` 服务仍使用 `image: postgres:16`。 | **已修正（`4d4943a`）**：将 `db` 服务切换为 `image: postgres:17`（实测运行版本 `PostgreSQL 17.12`），并在新仓库的全新克隆环境下跑通迁移校验与前后端全量测试。 |
 
 ---
 
@@ -30,9 +30,8 @@
 
 以下文件虽未逐一出现在 `docs/features/avis/plan.md` 各步骤的“文件”标题行中，但经复审确认为满足规格或 `AGENTS.md` 约定的必要连带改动，予以保留并在 PR 描述中说明：
 
-- `seances/seance-4-webapp/tp/backend/tests/test_auth.py`：`GET /reservations` 新增 `has_review` 字段后，同步更新既有授权矩阵测试的响应断言（对应计划步骤 4“更新列表响应断言”）。
-- `seances/seance-4-webapp/tp/frontend/app/routers/auth.py` 及共享模板（`connexion.html`、`inscription.html`、`erreur.html`、`form.html`、`list.html`）：将全站用户可见的认证、列表、表单与错误文案统一切换为英文，满足 `AGENTS.md`「GearShare 借物网站页面、表单、按钮和面向用户的反馈均使用英文」的约定。
-- `.gitignore`：新增 `!/AGENTS.md`（允许跟踪根目录 `AGENTS.md`）以及 `.vscode/`（防止本地编辑器配置被再次误提交）。
+- `backend/tests/test_auth.py`：`GET /reservations` 新增 `has_review` 字段后，同步更新既有授权矩阵测试的响应断言（对应计划步骤 4“更新列表响应断言”）。
+- `frontend/app/routers/auth.py` 及共享模板（`connexion.html`、`inscription.html`、`erreur.html`、`form.html`、`list.html`）：将全站用户可见的认证、列表、表单与错误文案统一切换为英文，满足 `AGENTS.md`「GearShare 借物网站页面、表单、按钮和面向用户的反馈均使用英文」的约定。
 
 ---
 
@@ -53,7 +52,7 @@
 ## 5. 实际执行的验收与测试证据
 
 1. **验收测试追踪表核对**
-   - 命令：`grep -rn "test_ac_" backend/tests`（基准目录 `seances/seance-4-webapp/tp/`）
+   - 命令：`grep -rn "test_ac_" backend/tests`（仓库根目录执行）
    - 结果：共命中 16 项验收测试，覆盖 `AC-01.1`～`AC-01.5`、`AC-02.1`～`AC-02.8`、`AC-03.1`～`AC-03.3`，与 `docs/features/avis/plan.md` 第 4 节逐行一致。
 2. **数据库版本与迁移校验（PostgreSQL 17）**
    - `docker compose exec -T db postgres --version`：`postgres (PostgreSQL) 17.12 (Debian 17.12-1.pgdg13+1)`。
