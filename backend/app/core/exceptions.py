@@ -13,3 +13,7 @@ class Forbidden(BusinessError):
 
 class EmailAlreadyUsed(Conflict):
     pass
+
+
+class DisplayNameTaken(Conflict):
+    pass

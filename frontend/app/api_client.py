@@ -16,8 +16,8 @@ class ApiError(Exception):
             messages = []
             for error in self.detail:
                 field = error.get("loc", ["request"])[-1]
-                if field == "display_name" and error.get("type") == "value_error":
-                    messages.append("Enter a display name.")
+                if field == "display_name":
+                    messages.append("Enter a display name of 1 to 80 characters without null characters.")
                 elif field == "note":
                     messages.append("Select a whole number from 1 to 5.")
                 elif field == "commentaire" and error.get("type") == "string_pattern_mismatch":

@@ -1,24 +1,27 @@
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr, field_validator
+from typing import Annotated
+
+from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field, SecretStr, field_validator
+
+from app.core.identity import normalize_display_name
+
+
+def _strip_name(value):
+    return normalize_display_name(value) if isinstance(value, str) else value
+
+
+DisplayName = Annotated[str, Field(min_length=1, max_length=80), BeforeValidator(_strip_name)]
 
 
 class UserCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     email: EmailStr = Field(max_length=255)
     password: SecretStr = Field(min_length=12, max_length=128)
-    display_name: str = Field(min_length=1, max_length=80)
+    display_name: DisplayName
 
     @field_validator("email")
     @classmethod
     def normalize_email(cls, value):
         return value.casefold()
-
-    @field_validator("display_name")
-    @classmethod
-    def trim_name(cls, value):
-        value = value.strip()
-        if not value:
-            raise ValueError("Le nom affiché ne peut pas être vide")
-        return value
 
 
 class UserRead(BaseModel):

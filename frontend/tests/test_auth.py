@@ -70,6 +70,14 @@ class AuthTests(unittest.TestCase):
         self.assertIn(payload["email"], response.text)
         self.assertNotIn(payload["password"], response.text)
 
+    def test_registration_reports_name_collision_separately(self):
+        message = "This display name is already taken."
+        with patch.object(api_client, "register", side_effect=ApiError(409, message)):
+            response = self.client.post("/inscription", data={"display_name": "Alice"})
+        self.assertEqual(response.status_code, 409)
+        self.assertIn(message, response.text)
+        self.assertNotIn("already registered", response.text)
+
     def test_backend_401_clears_cookie_and_preserves_return_page(self):
         self.client.cookies.set("access_token", "expired-token")
         with patch.object(api_client, "create_reservation", side_effect=ApiError(401, "Expired")):

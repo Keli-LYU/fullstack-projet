@@ -52,7 +52,11 @@ def register(request: Request, email: str = Form(""), password: str = Form(""),
     except ApiError as exc:
         if exc.status_code not in (409, 422):
             raise
-        errors = ["This email address is already registered."] if exc.status_code == 409 else exc.messages()
+        if exc.status_code == 409:
+            errors = (["This display name is already taken."] if exc.detail == "This display name is already taken."
+                      else ["This email address is already registered."])
+        else:
+            errors = exc.messages()
         return auth_form(request, "auth/inscription.html", email=email, display_name=display_name,
                          suivant=suivant, errors=errors,
                          status_code=exc.status_code)

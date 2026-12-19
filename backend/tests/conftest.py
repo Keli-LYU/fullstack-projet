@@ -1,3 +1,6 @@
+from contextlib import contextmanager
+from uuid import uuid4
+
 import psycopg
 from psycopg import sql
 import pytest
@@ -13,20 +16,37 @@ from app.main import app
 from app.models import Base, User
 
 
-@pytest.fixture(scope="session")
-def engine():
+@contextmanager
+def temporary_database():
     normal = make_url(settings.database_url)
     url = make_url(settings.test_database_url) if settings.test_database_url else normal.set(database=normal.database + "_test")
-    if not url.database.endswith("_test") or url == normal:
+    if not url.database.endswith("_test") or url.database == normal.database:
         raise RuntimeError("Tests require a separate *_test database")
+    # Never reuse a test schema from before an incompatible migration.
+    url = url.set(database=f"gearshare_{uuid4().hex}_test")
     admin_url = url.set(drivername="postgresql", database="postgres").render_as_string(hide_password=False)
+    name = sql.Identifier(url.database)
     with psycopg.connect(admin_url, autocommit=True) as admin:
-        if not admin.execute("SELECT 1 FROM pg_database WHERE datname = %s", (url.database,)).fetchone():
-            admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(url.database)))
-    engine = create_engine(url)
-    Base.metadata.create_all(engine)
-    yield engine
-    engine.dispose()
+        admin.execute(sql.SQL("CREATE DATABASE {}").format(name))
+        engine = create_engine(url)
+        try:
+            yield engine
+        finally:
+            engine.dispose()
+            admin.execute(sql.SQL("DROP DATABASE {}").format(name))
+
+
+@pytest.fixture(scope="session")
+def engine():
+    with temporary_database() as db_engine:
+        Base.metadata.create_all(db_engine)
+        yield db_engine
+
+
+@pytest.fixture
+def migration_engine():
+    with temporary_database() as db_engine:
+        yield db_engine
 
 
 @pytest.fixture

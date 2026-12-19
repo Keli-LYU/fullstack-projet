@@ -202,3 +202,13 @@ def test_openapi_marks_protected_routes_and_removes_identity_inputs(client):
         assert "owner_id" not in models[name]["properties"]
     assert "borrower_id" not in models["ReservationCreate"]["properties"]
     assert not {"password", "password_hash"}.intersection(models["UserRead"]["properties"])
+
+
+def test_ac_01_5_registration_rejects_taken_name(client, db):
+    assert client.post("/auth/register", json={**REGISTER, "display_name": "Straße"}).status_code == 201
+    response = client.post("/auth/register", json={
+        **REGISTER, "email": "second@example.org", "display_name": " STRASSE ",
+    })
+    assert response.status_code == 409
+    assert response.json()["detail"] == "This display name is already taken."
+    assert db.scalar(select(User).where(User.email == "second@example.org")) is None
