@@ -19,6 +19,9 @@
 <p><a href="/connexion?suivant=/items/{{ item.id }}">Sign in to reserve this item or manage your loans</a></p>
 {% else %}
 {% set is_owner = viewer.id == item.owner_id %}
+{% if is_owner %}
+<p><a href="/my-listings/{{ item.id }}/edit">Edit item</a> · <a href="/my-listings">Manage listings</a></p>
+{% endif %}
 {% if not is_owner and item.disponible %}
 <h2>Reserve this item</h2>
 <form method="post" action="/items/{{ item.id }}/reservations">

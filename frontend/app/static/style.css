@@ -186,3 +186,16 @@ nav button:hover { background: #1e40af; }
   .filters { width: 100%; }
   .filters select { flex: 1; }
 }
+
+.dashboard .hint { font-size: 0.9rem; color: var(--muted); }
+.dashboard .delete-link { color: #b42335; padding: 0.25rem 0.4rem; font-weight: 550; }
+.dashboard .danger { background: #b42335; }
+.dashboard .danger:hover { background: #91182a; }
+.listing-form { max-width: 34rem; margin: 1.5rem auto; overflow-wrap: anywhere; }
+.listing-form form { max-width: none; grid-template-columns: minmax(0, 1fr); }
+.listing-form label { font-weight: 600; margin-top: 0.5rem; }
+.listing-form :is(input:not([type="checkbox"]), textarea) {
+  border: 1px solid #94a3b8; border-radius: 0.45rem; font: inherit; padding: 0.65rem; color: inherit; min-width: 0;
+}
+.listing-form textarea { resize: vertical; }
+.form-actions { display: flex; align-items: center; gap: 1rem; margin-top: 1rem; }

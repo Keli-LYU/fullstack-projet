@@ -49,7 +49,16 @@ class ApiClient:
         return response.json() if response.content else None
 
     def list_items(self):
-        return self._request('GET', '/items')
+        return self._request("GET", "/items", params={"disponible": True})
+
+    def my_listings(self, *, token, skip, limit):
+        return self._request("GET", "/items/mine", token=token, params={"skip": skip, "limit": limit})
+
+    def update_item(self, item_id, changes, *, token):
+        return self._request("PATCH", f"/items/{item_id}", token=token, json=changes)
+
+    def delete_item(self, item_id, *, token):
+        return self._request("DELETE", f"/items/{item_id}", token=token)
 
     def get_item(self, item_id):
         return self._request('GET', f'/items/{item_id}')

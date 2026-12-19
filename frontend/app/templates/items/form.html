@@ -1,11 +1,27 @@
 {% extends "base.html" %}
+{% set editing = item_id is defined %}
+{% set title = "Edit item" if editing else "List an item" %}
+{% set back = "/my-listings?page=" ~ page if editing else "/items" %}
+{% block title %}{{ title }} — GearShare{% endblock %}
 {% block content %}
-<h1>List an item</h1>
-{% for error in errors %}<p class="alerte alerte-erreur">{{ error }}</p>{% endfor %}
-<form method="post" action="/items">
-<label>Title <input name="titre" required minlength="3" maxlength="120" value="{{ values.get('titre', '') }}"></label>
-<label>Description <textarea name="description" maxlength="1000">{{ values.get('description') or '' }}</textarea></label>
-<label>Daily rate <input type="number" name="tarif_jour" required min="0.01" step="0.01" value="{{ values.get('tarif_jour', '') }}"></label>
-<label><input type="checkbox" name="disponible" {% if values.get('disponible') %}checked{% endif %}> Available</label>
-<button>Create</button></form><p><a href="/items">Back to items</a></p>
+<div class="dashboard listing-form">
+  <a href="{{ back }}">← {{ "My Listings" if editing else "Back to items" }}</a>
+  <div class="dash-heading"><h1>{{ title }}</h1></div>
+  {% for error in errors %}<p class="alerte alerte-erreur" role="alert">{{ error }}</p>{% endfor %}
+  <form method="post" action="{% if editing %}/my-listings/{{ item_id }}/edit?page={{ page }}{% else %}/items{% endif %}">
+    <label for="titre">Title</label>
+    <input id="titre" name="titre" required minlength="3" maxlength="120" value="{{ values.get('titre', '') }}">
+    <label for="description">Description (optional)</label>
+    <textarea id="description" name="description" maxlength="1000" rows="5">{{ values.get('description') or '' }}</textarea>
+    <label for="tarif_jour">Daily rate (€)</label>
+    <input id="tarif_jour" type="number" name="tarif_jour" required min="0.01" max="999999.99" step="0.01" value="{{ values.get('tarif_jour', '') }}">
+    {% if not editing %}
+    <label><input type="checkbox" name="disponible" {% if values.get('disponible') %}checked{% endif %}> Available</label>
+    {% endif %}
+    <div class="form-actions">
+      <button>{{ "Save changes" if editing else "Create" }}</button>
+      <a href="{{ back }}">Cancel</a>
+    </div>
+  </form>
+</div>
 {% endblock %}

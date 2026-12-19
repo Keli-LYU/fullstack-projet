@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Delete listing — GearShare{% endblock %}
+{% block content %}
+<div class="dashboard listing-form">
+  <h1>Delete listing?</h1>
+  <p>This permanently deletes <strong>{{ item.titre }}</strong>. You can’t undo this action.</p>
+  <p class="hint">To stop new reservations temporarily, unlist the item instead.</p>
+  <form class="form-actions" method="post" action="/my-listings/{{ item.id }}/delete?page={{ page }}">
+    <button class="danger" name="confirm" value="delete">Delete listing</button>
+    <a href="/my-listings?page={{ page }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

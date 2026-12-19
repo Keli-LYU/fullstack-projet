@@ -13,6 +13,7 @@
       <a class="items-link" href="/items">Items</a>
       {% if request.cookies.get('access_token') %}
       <a href="/my-loans"{% if request.url.path == '/my-loans' %} aria-current="page"{% endif %}>My Loans</a>
+      <a href="/my-listings"{% if request.url.path.startswith('/my-listings') %} aria-current="page"{% endif %}>My Listings</a>
       <a href="/account"{% if request.url.path.startswith('/account') %} aria-current="page"{% endif %}>Account</a>
       <form method="post" action="/deconnexion"><button>Sign out</button></form>
       {% else %}
