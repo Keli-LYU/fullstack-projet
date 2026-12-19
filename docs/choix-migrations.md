@@ -17,4 +17,4 @@ La base dispose d'un healthcheck `pg_isready`, le backend attend `service_health
 
 Un projet Compose isolé, `seance4verify`, a été créé avec un volume vide : un unique `docker compose -p seance4verify up --build -d` a créé la base, appliqué la révision `08f63883bba8`, créé l'identité de démonstration, puis lancé l'API et le frontend. Aucun SQL manuel n'a été nécessaire pour rendre le parcours utilisable. Les données ont survécu au redémarrage. Le volume de l'application habituelle n'a pas été supprimé pour cet essai.
 
-Depuis `seances/seance-4-webapp/tp`, le démarrage normal reste : copier `.env.example` en `.env`, puis exécuter `docker compose up --build -d`.
+Depuis la racine du dépôt, le démarrage normal reste : copier `.env.example` en `.env`, puis exécuter `docker compose up --build -d`.
