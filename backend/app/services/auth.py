@@ -1,6 +1,12 @@
 from sqlalchemy.exc import IntegrityError
 
-from app.core.exceptions import DisplayNameTaken, EmailAlreadyUsed, InvalidSession
+from app.core.exceptions import (
+    Conflict,
+    DisplayNameTaken,
+    EmailAlreadyUsed,
+    Forbidden,
+    InvalidSession,
+)
 from app.core.security import hash_password, verify_password
 from app.models import User
 from app.repositories.user import UserRepository
@@ -55,3 +61,15 @@ class AuthService:
         except IntegrityError as exc:
             _raise_account_conflict(exc)
         return user
+
+    def change_password(self, payload, *, current_user: User):
+        user = self._lock_account(current_user.id, current_user.token_version)
+        current = payload.current_password.get_secret_value()
+        new = payload.new_password.get_secret_value()
+        if not verify_password(current, user.password_hash):
+            raise Forbidden("Current password is incorrect.")
+        if new == current:
+            raise Conflict("Choose a password different from your current password.")
+        user.password_hash = hash_password(new)
+        user.token_version += 1
+        self.db.flush()

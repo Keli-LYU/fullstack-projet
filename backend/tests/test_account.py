@@ -1,3 +1,5 @@
+from uuid import UUID
+
 import pytest
 from app.models import User
 
@@ -74,3 +76,94 @@ def test_ac_01_4_profile_rejects_forged_identity(client_alice, alice, bob, field
     db.expire_all()
     assert db.get(User, alice.id).display_name == "Alice"
     assert db.get(User, bob.id).display_name == "Bob"
+
+CURRENT = "my-current-password"
+NEW = "a-different-password"
+CHANGE = {"current_password": CURRENT, "new_password": NEW}
+PASSWORD_URL = "/auth/me/password"
+
+
+def login(client, email, password=CURRENT):
+    return client.post("/auth/login", data={"username": email, "password": password})
+
+
+def session_headers(client, email, password=CURRENT):
+    response = login(client, email, password)
+    assert response.status_code == 200
+    return {"Authorization": "Bearer " + response.json()["access_token"]}
+
+
+@pytest.fixture
+def account(client):
+    response = client.post("/auth/register", json={
+        "email": "account@example.org", "display_name": "Test account", "password": CURRENT,
+    })
+    assert response.status_code == 201
+    return response.json()
+
+
+def test_ac_03_1_change_revokes_only_own_sessions(client, account, client_bob, bob, db):
+    email = account["email"]
+    first, second = session_headers(client, email), session_headers(client, email)
+    assert first != second
+    for headers in (first, second):
+        assert client.get("/auth/me", headers=headers).status_code == 200
+    previous_hash = db.get(User, UUID(account["id"])).password_hash
+    response = client.post(PASSWORD_URL, headers=first, json=CHANGE)
+    assert response.status_code == 200
+    db.expire_all()
+    user = db.get(User, UUID(account["id"]))
+    assert user.token_version == 1
+    assert user.password_hash not in (previous_hash, NEW)
+    for headers in (first, second):
+        assert client.get("/auth/me", headers=headers).status_code == 401
+        assert client.patch("/auth/me", headers=headers, json={"display_name": "Expired"}).status_code == 401
+        assert client.post(PASSWORD_URL, headers=headers, json=CHANGE).status_code == 401
+    assert login(client, email).status_code == 401
+    assert client.get("/auth/me", headers=session_headers(client, email, NEW)).json() == account
+    assert client_bob.get("/auth/me").json()["id"] == str(bob.id)
+
+
+def test_ac_03_2_wrong_password_preserves_sessions(client, account):
+    headers = session_headers(client, account["email"])
+    response = client.post(PASSWORD_URL, headers=headers, json={**CHANGE, "current_password": "wrong"})
+    assert response.status_code == 403
+    assert client.get("/auth/me", headers=headers).json() == account
+    assert login(client, account["email"]).status_code == 200
+
+
+@pytest.mark.parametrize(("password", "status"), [(CURRENT, 409), ("x" * 11, 422), ("x" * 129, 422)])
+def test_ac_03_3_reject_reused_or_invalid_password(client, account, password, status):
+    headers = session_headers(client, account["email"])
+    response = client.post(PASSWORD_URL, headers=headers, json={**CHANGE, "new_password": password})
+    assert response.status_code == status
+    assert client.get("/auth/me", headers=headers).json() == account
+    assert login(client, account["email"]).status_code == 200
+
+
+def test_ac_03_5_password_change_requires_login(client, account):
+    for headers in ({}, {"Authorization": "Bearer invalid"}):
+        assert client.post(PASSWORD_URL, headers=headers, json=CHANGE).status_code == 401
+    assert login(client, account["email"]).status_code == 200
+
+
+def test_ac_03_6_never_echo_passwords_or_hashes(client, account, db):
+    headers = session_headers(client, account["email"])
+    user = db.get(User, UUID(account["id"]))
+    old_hash = user.password_hash
+    for payload, status in [({**CHANGE, "new_password": "short-value"}, 422),
+                            ({**CHANGE, "current_password": "wrong-value"}, 403),
+                            ({**CHANGE, "new_password": CURRENT}, 409), (CHANGE, 200)]:
+        response = client.post(PASSWORD_URL, headers=headers, json=payload)
+        assert response.status_code == status
+        db.refresh(user)
+        for secret in [*payload.values(), old_hash, user.password_hash, "password_hash"]:
+            assert secret not in response.text
+
+
+def test_ac_01_4_password_change_rejects_forged_identity(client, account, bob):
+    headers = session_headers(client, account["email"])
+    response = client.post(PASSWORD_URL, headers=headers, json={**CHANGE, "user_id": str(bob.id)})
+    assert response.status_code == 422
+    assert client.get("/auth/me", headers=headers).json() == account
+    assert login(client, account["email"]).status_code == 200

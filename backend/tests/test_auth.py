@@ -1,15 +1,14 @@
+from datetime import UTC, datetime, timedelta, timezone
 from uuid import UUID, uuid4
-from datetime import datetime, timedelta, timezone
 
 import jwt
 import pytest
-from sqlalchemy import select
-
 from app.core.config import settings
 from app.core.exceptions import Forbidden
 from app.core.security import create_access_token, verify_password
 from app.models import User
 from app.services.item import ItemService
+from sqlalchemy import select
 
 PASSWORD = "motdepasse-alice"
 REGISTER = {"email": "new@esiee.fr", "password": PASSWORD, "display_name": "Nouveau"}
@@ -148,7 +147,7 @@ def test_clients_really_are_distinct(client, client_alice, client_bob, alice, bo
     "no-exp", "no-iat", "no-sub", "bad-sub", "large-sub", "integer-sub", "future", "legacy", "uuid4",
     "no-token_version", "bad-version", "stale-version"])
 def test_token_rejections_share_one_401(client, alice, kind):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {"sub": str(alice.id), "token_version": 0, "iat": now, "exp": now + timedelta(minutes=1)}
     key = settings.jwt_secret.get_secret_value()
     algorithm = "HS256"
@@ -187,7 +186,7 @@ def test_deleted_user_token_is_rejected(client, db):
 
 def test_weak_secret_allows_forgery_and_real_key_rejects_it(client, bob, monkeypatch):
     from pydantic import SecretStr
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     with monkeypatch.context() as context:
         context.setattr(settings, "jwt_secret", SecretStr("secret"))
         forged = jwt.encode({"sub": str(bob.id), "token_version": 0, "iat": now, "exp": now + timedelta(minutes=1)},
@@ -201,12 +200,14 @@ def test_openapi_marks_protected_routes_and_removes_identity_inputs(client):
     schema = client.get("/openapi.json").json()
     for path, methods in schema["paths"].items():
         for method, operation in methods.items():
-            protected = path.startswith("/reservations") or path == "/auth/me" or (
+            protected = path.startswith("/reservations") or path in ("/auth/me", "/auth/me/password") or (
                 path.startswith("/items") and method in ("post", "put", "patch", "delete"))
             assert bool(operation.get("security")) == protected, (method, path)
     models = schema["components"]["schemas"]
     for name in ("ItemCreate", "ItemUpdate"):
         assert "owner_id" not in models[name]["properties"]
+    assert set(models["ProfileUpdate"]["properties"]) == {"display_name"}
+    assert set(models["PasswordChange"]["properties"]) == {"current_password", "new_password"}
     assert "borrower_id" not in models["ReservationCreate"]["properties"]
     assert not {"password", "password_hash"}.intersection(models["UserRead"]["properties"])
 

@@ -1,8 +1,8 @@
-from uuid import UUID
 import hashlib
 import hmac
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
+from uuid import UUID, uuid4
 
 import jwt
 
@@ -35,9 +35,9 @@ def verify_password(plain: str, stored: str) -> bool:
 
 
 def create_access_token(user_id: UUID, token_version: int) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     return jwt.encode(
-        {"sub": str(user_id), "token_version": token_version, "iat": now,
+        {"sub": str(user_id), "token_version": token_version, "jti": str(uuid4()), "iat": now,
          "exp": now + timedelta(minutes=settings.jwt_expire_minutes)},
         settings.jwt_secret.get_secret_value(), algorithm="HS256",
     )

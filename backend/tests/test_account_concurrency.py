@@ -80,3 +80,41 @@ def test_ac_02_4_concurrent_rename_and_registration(engine):
     finally:
         with Session(engine) as db, db.begin():
             db.execute(delete(User).where(User.email.in_(emails)))
+
+
+def test_ac_03_1_concurrent_password_changes_accept_the_old_password_once(engine):
+    from app.core.exceptions import InvalidSession
+    from app.core.security import hash_password, verify_password
+    from app.schemas.user import PasswordChange
+
+    old = "previous-password"
+    with Session(engine) as db, db.begin():
+        user = User(email=f"{uuid4()}@example.org", display_name=str(uuid4()), password_hash=hash_password(old))
+        db.add(user)
+        db.flush()
+        user_id = user.id
+    start = Barrier(2, timeout=10)
+
+    def change(password):
+        with Session(engine) as db, db.begin():
+            account = db.get(User, user_id)
+            start.wait()
+            try:
+                AuthService(db).change_password(
+                    PasswordChange(current_password=old, new_password=password), current_user=account,
+                )
+                return password
+            except InvalidSession:
+                return None
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(change, ["first-new-password", "second-new-password"]))
+        assert results.count(None) == 1
+        with Session(engine) as db:
+            user = db.get(User, user_id)
+            assert user.token_version == 1
+            assert verify_password(next(value for value in results if value), user.password_hash)
+    finally:
+        with Session(engine) as db, db.begin():
+            db.execute(delete(User).where(User.id == user_id))
