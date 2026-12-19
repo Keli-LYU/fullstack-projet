@@ -1,5 +1,16 @@
 from sqlalchemy import or_, select
-from app.models import Avis, Item, Reservation
+from app.models import Avis, Item, Reservation, User
+
+
+def loan_parties(role):
+    if role == "owner":
+        return Item.owner_id, Reservation.borrower_id
+    return Reservation.borrower_id, Item.owner_id
+
+
+def has_review():
+    return select(Avis.id).where(Avis.reservation_id == Reservation.id).exists().label("has_review")
+
 
 class ReservationRepository:
     def __init__(self, db):
@@ -12,13 +23,29 @@ class ReservationRepository:
         return self.db.scalar(statement)
 
     def list(self, *, current_user_id, item_id=None, skip=0, limit=20):
-        has_review = select(Avis.id).where(Avis.reservation_id == Reservation.id).exists()
-        statement = select(Reservation.__table__, has_review.label("has_review")).join(Item).where(or_(
+        statement = select(Reservation.__table__, has_review()).join(Item).where(or_(
             Reservation.borrower_id == current_user_id, Item.owner_id == current_user_id,
         )).order_by(Reservation.id)
         if item_id is not None:
             statement = statement.where(Reservation.item_id == item_id)
         return self.db.execute(statement.offset(skip).limit(limit)).mappings().all()
+
+    def history(self, *, current_user_id, role, statut, skip, limit):
+        viewer, other = loan_parties(role)
+        statement = (
+            select(
+                Reservation.id, Reservation.item_id, Item.titre, User.display_name.label("other_party"),
+                Reservation.date_debut, Reservation.date_fin, Reservation.statut, has_review(),
+            )
+            .select_from(Reservation)
+            .join(Item, Item.id == Reservation.item_id)
+            .join(User, User.id == other)
+            .where(viewer == current_user_id)
+        )
+        if statut is not None:
+            statement = statement.where(Reservation.statut == statut)
+        statement = statement.order_by(Reservation.id.desc()).offset(skip).limit(limit)
+        return self.db.execute(statement).mappings().all()
 
     def overlaps(self, item_id, start, end):
         # Intervalles [début, fin) : deux réservations jointives sont autorisées.

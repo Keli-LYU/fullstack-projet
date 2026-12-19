@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+LoanStatus = Literal["active", "annulee", "terminee"]
+
 
 class ReservationCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -26,7 +28,7 @@ class ReservationRead(BaseModel):
     item_id: int
     date_debut: date
     date_fin: date
-    statut: Literal["active", "annulee", "terminee"]
+    statut: LoanStatus
 
 
 class ReservationUpdate(BaseModel):
@@ -35,4 +37,26 @@ class ReservationUpdate(BaseModel):
 
 
 class ReservationListEntry(ReservationRead):
+    has_review: bool
+
+
+class LoanScope(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    role: Literal["borrower", "owner"] = "borrower"
+
+
+class HistoryQuery(LoanScope):
+    statut: LoanStatus | None = None
+    skip: int = Field(default=0, ge=0, le=2_147_483_647)
+    limit: int = Field(default=20, ge=1, le=100)
+
+
+class LoanEntry(BaseModel):
+    id: int
+    item_id: int
+    titre: str
+    other_party: str
+    date_debut: date
+    date_fin: date
+    statut: LoanStatus
     has_review: bool

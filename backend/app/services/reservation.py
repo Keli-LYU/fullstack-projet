@@ -24,6 +24,9 @@ class ReservationService:
     def list(self, *, current_user_id, **filters):
         return self.repository.list(current_user_id=current_user_id, **filters)
 
+    def history(self, *, current_user_id, **filters):
+        return self.repository.history(current_user_id=current_user_id, **filters)
+
     def create(self, payload, *, current_user_id):
         item = ItemRepository(self.db).get(payload.item_id, lock=True)
         if item is None:

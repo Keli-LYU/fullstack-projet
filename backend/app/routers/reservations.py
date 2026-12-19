@@ -1,7 +1,11 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Path, Query
 from app.api.deps import CurrentUser, DbSession
 from app.schemas.avis import AvisCreate, AvisRead
-from app.schemas.reservation import ReservationCreate, ReservationListEntry, ReservationRead, ReservationUpdate
+from app.schemas.reservation import (
+    HistoryQuery, LoanEntry, ReservationCreate, ReservationListEntry, ReservationRead, ReservationUpdate,
+)
 from app.services.avis import AvisService
 from app.services.reservation import ReservationService
 
@@ -17,6 +21,11 @@ def create_reservation(payload: ReservationCreate, current_user: CurrentUser, db
 def list_reservations(current_user: CurrentUser, db: DbSession, item_id: int | None = Query(None, ge=1),
                       skip: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100)):
     return ReservationService(db).list(current_user_id=current_user.id, item_id=item_id, skip=skip, limit=limit)
+
+
+@router.get("/history", response_model=list[LoanEntry])
+def loan_history(current_user: CurrentUser, db: DbSession, filters: Annotated[HistoryQuery, Query()]):
+    return ReservationService(db).history(current_user_id=current_user.id, **filters.model_dump())
 
 
 @router.get("/{reservation_id}", response_model=ReservationRead)
