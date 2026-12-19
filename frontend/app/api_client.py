@@ -48,8 +48,8 @@ class ApiClient:
             raise ApiError(response.status_code, detail)
         return response.json() if response.content else None
 
-    def list_items(self):
-        return self._request("GET", "/items", params={"disponible": True})
+    def list_items(self, *, skip, limit):
+        return self._request("GET", "/items", params={"disponible": True, "skip": skip, "limit": limit})
 
     def my_listings(self, *, token, skip, limit):
         return self._request("GET", "/items/mine", token=token, params={"skip": skip, "limit": limit})

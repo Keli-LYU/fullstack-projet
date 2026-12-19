@@ -1,7 +1,6 @@
 from datetime import date
 
 import pytest
-
 from app.models import Item, Reservation
 
 MINE = "/items/mine"

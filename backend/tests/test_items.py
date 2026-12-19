@@ -232,14 +232,13 @@ def test_ac_06_2_concurrent_booking_and_delete(engine):
     from threading import Barrier
     from uuid import uuid4
 
-    from sqlalchemy import delete, select
-    from sqlalchemy.orm import Session
-
     from app.core.exceptions import Conflict, NotFound
     from app.models import Item, Reservation, User
     from app.schemas.reservation import ReservationCreate
     from app.services.item import ItemService
     from app.services.reservation import ReservationService
+    from sqlalchemy import delete, select
+    from sqlalchemy.orm import Session
 
     with Session(engine) as db, db.begin():
         owner, borrower = [

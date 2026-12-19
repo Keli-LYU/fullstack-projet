@@ -2,7 +2,7 @@
 
 **功能规格**　[fiche.md](fiche.md)
 
-**状态**　已确认，进行中
+**状态**　已实施，本地验证通过，待独立审查
 
 **分支**　`feature/my-loans-listings`，起点为账户功能 `b8a8531`。
 
@@ -62,7 +62,9 @@ docker compose run --rm frontend python -m unittest discover -s tests -p test_li
 
 ### 步骤 6 — 回归及审阅
 
-检查变更与验收表，更新 README 和 REVIEW-my-loans-listings.md，记录实际验证和限制，提交 PR 供审查。保留用户的合并决定。
+检查变更与验收表，更新 README 和 [审阅记录](../../../REVIEW-my-loans-listings.md)，记录实际验证和限制，提交 PR 供审查。保留用户的合并决定。
+
+验收时发现网站公开列表只显示前 20 件。为满足 AC-05.4，在 `frontend/app/api_client.py`、`routers/items.py`、`templates/items/list.html` 增加公开列表翻页，并在 `frontend/tests/test_listings.py` 覆盖重新上架的物品位于第 2 页的情况。
 
 ```bash
 docker compose up -d --build
@@ -74,7 +76,7 @@ git diff --check b8a8531
 
 ## 4. 验收标准与测试的对应关系
 
-下表列出计划的主要自动化测试，实际执行结果记入审阅文档。
+下表列出 20 项验收标准的主要自动化测试，实际执行结果见审阅文档。
 
 | 验收标准 | 测试 | 步骤 |
 |---|---|---|

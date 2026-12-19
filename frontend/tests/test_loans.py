@@ -1,10 +1,9 @@
 import unittest
 from unittest.mock import call, patch
 
-from fastapi.testclient import TestClient
-
 from app.api_client import ApiError, api_client
 from app.main import app
+from fastapi.testclient import TestClient
 
 
 class MyLoansTests(unittest.TestCase):

@@ -1,10 +1,9 @@
 import unittest
 from unittest.mock import call, patch
 
-from fastapi.testclient import TestClient
-
 from app.api_client import ApiError, api_client
 from app.main import app
+from fastapi.testclient import TestClient
 
 
 class ListingsTests(unittest.TestCase):
@@ -89,7 +88,7 @@ class ListingsTests(unittest.TestCase):
         self.send.return_value = []
         page = self.client.get("/items")
         self.assertEqual(page.status_code, 200)
-        self.send.assert_called_with("GET", "/items", params={"disponible": True})
+        self.send.assert_called_with("GET", "/items", params={"disponible": True, "skip": 0, "limit": 21})
         response = self.client.post(self.path + "/availability", data={"disponible": "false", "titre": "Ignore"})
         self.send.assert_called_with("PATCH", "/items/7", token="owner-token", json={"disponible": False})
         self.assertIn("result=unlisted", response.headers["location"])
@@ -98,6 +97,18 @@ class ListingsTests(unittest.TestCase):
         response = self.client.post(self.path + "/availability", data={"disponible": "true"})
         self.send.assert_called_once_with("PATCH", "/items/7", token="owner-token", json={"disponible": True})
         self.assertIn("result=relisted", response.headers["location"])
+
+    def test_ac_05_4_relisted_item_on_second_catalog_page(self):
+        items = [dict(self.item, id=i, titre=f"Tripod {i}", disponible=True) for i in range(1, 22)]
+        self.send.side_effect = [items, items[20:]]
+        first = self.client.get("/items")
+        self.assertNotIn("Tripod 21", first.text)
+        self.assertIn('href="/items?page=2"', first.text)
+        second = self.client.get("/items?page=2")
+        self.send.assert_called_with("GET", "/items", params={"disponible": True, "skip": 20, "limit": 21})
+        self.assertIn("Tripod 21", second.text)
+        self.assertIn('href="/items?page=1"', second.text)
+        self.assertNotIn('rel="next"', second.text)
 
     def test_ac_05_5_invalid_edit(self):
         self.send.side_effect = [

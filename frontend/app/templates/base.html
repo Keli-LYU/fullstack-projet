@@ -8,7 +8,7 @@
 </head>
 <body>
   <header>
-    <nav>
+    <nav{% if request.cookies.get('access_token') %} class="signed-in"{% endif %}>
       <a href="/" class="logo">GearShare</a>
       <a class="items-link" href="/items">Items</a>
       {% if request.cookies.get('access_token') %}

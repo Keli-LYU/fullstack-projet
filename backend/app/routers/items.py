@@ -1,8 +1,16 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query, Response
+
 from app.api.deps import CurrentUser, DbSession
-from app.schemas.item import ItemCreate, ItemDetail, ItemRead, ItemUpdate, ListingsQuery, MyListings
+from app.schemas.item import (
+    ItemCreate,
+    ItemDetail,
+    ItemRead,
+    ItemUpdate,
+    ListingsQuery,
+    MyListings,
+)
 from app.services.item import ItemService
 
 router = APIRouter(prefix="/items", tags=["items"])

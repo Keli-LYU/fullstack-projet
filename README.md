@@ -45,6 +45,29 @@ updated backend. Read the [migration and rollback notes](REVIEW-account-profile.
 before upgrading. The [feature specification](docs/features/account-profile/fiche.md) and
 [implementation plan](docs/features/account-profile/plan.md) track the acceptance tests.
 
+## My Loans & My Listings
+
+After signing in, open [My Loans](http://localhost:8080/my-loans) to switch between
+**As Borrower** and **As Owner**. Filter by status, cancel an active reservation or
+confirm a return as the owner. Borrowers can follow a completed loan to its review
+form. The counts cover all loans in the selected role, across pages and filters.
+
+[My Listings](http://localhost:8080/my-listings) shows all your items, including
+unlisted ones. Edit an item, unlist it to stop new bookings or relist it. Unlisting
+hides the item from the website catalog while keeping the detail link and existing
+reservations usable. Only items with no reservation history can be permanently
+deleted. Even a cancelled reservation protects an item from deletion.
+
+The authenticated API adds `GET /reservations/history` (role, statut, skip, limit),
+`GET /reservations/stats` (role) and `GET /items/mine` (skip, limit). Roles are
+`borrower` (default) and `owner`. Status values are `active`, `terminee` and
+`annulee`. Omit the status for all loans. No new migration is required.
+Historical prices are unavailable, so the dashboard reports counts only.
+
+See the [feature specification](docs/features/my-loans-listings/fiche.md),
+[implementation plan](docs/features/my-loans-listings/plan.md) and
+[verification notes](REVIEW-my-loans-listings.md).
+
 ## Tests
 
 ```bash

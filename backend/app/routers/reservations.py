@@ -1,11 +1,18 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query
+
 from app.api.deps import CurrentUser, DbSession
 from app.schemas.avis import AvisCreate, AvisRead
 from app.schemas.reservation import (
-    HistoryQuery, LoanEntry, LoanScope, LoanStats, ReservationCreate, ReservationListEntry,
-    ReservationRead, ReservationUpdate,
+    HistoryQuery,
+    LoanEntry,
+    LoanScope,
+    LoanStats,
+    ReservationCreate,
+    ReservationListEntry,
+    ReservationRead,
+    ReservationUpdate,
 )
 from app.services.avis import AvisService
 from app.services.reservation import ReservationService

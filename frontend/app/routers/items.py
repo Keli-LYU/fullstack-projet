@@ -3,12 +3,14 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, Form, Query, Request
 from fastapi.responses import RedirectResponse
+
 from app.api_client import ApiError, api_client
 from app.auth import Token
 from app.templating import PAGE_SIZE, templates
 
 router = APIRouter()
 Page = Annotated[int, Query(ge=1, le=100_000_000)]
+CATALOG_PAGE_SIZE = 20
 LISTING_MESSAGES = {
     "updated": "Listing updated.",
     "unlisted": "Item unlisted. Existing reservations are unchanged.",
@@ -28,8 +30,12 @@ def detail_page(request, item_id, *, token=None, errors=None, values=None, messa
 
 
 @router.get("/items")
-def list_items(request: Request):
-    return templates.TemplateResponse(request, "items/list.html", {"items": api_client.list_items()})
+def list_items(request: Request, page: Page = 1):
+    # Request one extra item to tell whether another page exists.
+    items = api_client.list_items(skip=(page - 1) * CATALOG_PAGE_SIZE, limit=CATALOG_PAGE_SIZE + 1)
+    return templates.TemplateResponse(request, "items/list.html", {
+        "items": items[:CATALOG_PAGE_SIZE], "page": page, "has_next": len(items) > CATALOG_PAGE_SIZE,
+    })
 
 
 @router.get("/items/new")
