@@ -57,6 +57,15 @@ class ApiClient:
     def create_item(self, data, *, token):
         return self._request('POST', '/items', token=token, json=data)
 
+    def loan_history(self, *, token, role, statut, skip, limit):
+        params = {"role": role, "skip": skip, "limit": limit}
+        if statut != "all":
+            params["statut"] = statut
+        return self._request("GET", "/reservations/history", token=token, params=params)
+
+    def loan_stats(self, *, token, role):
+        return self._request("GET", "/reservations/stats", token=token, params={"role": role})
+
     def list_reservations(self, item_id, *, token):
         reservations = []
         limit = 100

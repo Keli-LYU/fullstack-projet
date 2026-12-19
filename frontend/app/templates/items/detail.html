@@ -32,7 +32,7 @@
 {% set statuses = {"active": "Active", "annulee": "Cancelled", "terminee": "Completed"} %}
 {% for reservation in reservations|reverse %}
   {% set path = "/items/%s/reservations/%s"|format(item.id, reservation.id) %}
-  <section>
+  <section id="loan-{{ reservation.id }}">
     <h3>{{ reservation.date_debut }} – {{ reservation.date_fin }} · {{ statuses[reservation.statut] }}</h3>
     {% if reservation.statut == "active" %}
       {% if is_owner %}
