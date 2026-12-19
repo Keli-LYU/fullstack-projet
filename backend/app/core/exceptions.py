@@ -17,3 +17,7 @@ class EmailAlreadyUsed(Conflict):
 
 class DisplayNameTaken(Conflict):
     pass
+
+
+class InvalidSession(BusinessError):
+    pass

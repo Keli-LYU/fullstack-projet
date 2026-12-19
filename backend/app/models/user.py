@@ -1,11 +1,16 @@
-from uuid import UUID
 from datetime import datetime
+from typing import TYPE_CHECKING
+from uuid import UUID
 
 from sqlalchemy import DateTime, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.core.identity import display_name_key, new_user_id, normalize_display_name
 from app.models.base import Base
+
+if TYPE_CHECKING:
+    from app.models import Item, Reservation
+
 
 
 class User(Base):

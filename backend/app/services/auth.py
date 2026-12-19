@@ -1,6 +1,6 @@
 from sqlalchemy.exc import IntegrityError
 
-from app.core.exceptions import DisplayNameTaken, EmailAlreadyUsed
+from app.core.exceptions import DisplayNameTaken, EmailAlreadyUsed, InvalidSession
 from app.core.security import hash_password, verify_password
 from app.models import User
 from app.repositories.user import UserRepository
@@ -39,3 +39,19 @@ class AuthService:
         user = self.users.get_by_email(email)
         valid = verify_password(password, user.password_hash if user else DUMMY_HASH)
         return user if user is not None and valid else None
+
+    def _lock_account(self, user_id, version):
+        user = self.users.get_for_update(user_id)
+        if user is None or user.token_version != version:
+            raise InvalidSession()
+        return user
+
+    def update_profile(self, payload, *, current_user: User):
+        user = self._lock_account(current_user.id, current_user.token_version)
+        try:
+            with self.db.begin_nested():
+                user.display_name = payload.display_name
+                self.db.flush()
+        except IntegrityError as exc:
+            _raise_account_conflict(exc)
+        return user

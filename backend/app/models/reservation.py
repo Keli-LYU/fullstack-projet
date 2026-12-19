@@ -1,8 +1,15 @@
-from uuid import UUID
 from datetime import date
+from typing import TYPE_CHECKING
+from uuid import UUID
+
 from sqlalchemy import CheckConstraint, Date, ForeignKey, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.models.base import Base
+
+if TYPE_CHECKING:
+    from app.models import Item, User
+
 
 class Reservation(Base):
     __tablename__ = 'reservations'
