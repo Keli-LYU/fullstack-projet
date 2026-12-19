@@ -85,7 +85,7 @@ def test_modification_invalide_ne_change_pas_item(client_alice, item_velo, metho
     assert client_alice.get(path).json() == {**item_velo, "rating_average": None, "review_count": 0}
 
 
-def test_supprimer_item_et_verifier_absence(client_alice, item_velo):
+def test_ac_06_1_delete_unused_item(client_alice, item_velo):
     path = f"/items/{item_velo['id']}"
     response = client_alice.delete(path)
     assert response.status_code == 204
@@ -93,6 +93,26 @@ def test_supprimer_item_et_verifier_absence(client_alice, item_velo):
     assert client_alice.get(path).status_code == 404
     assert client_alice.delete(path).status_code == 404
     assert client_alice.get('/items').json() == []
+
+
+@pytest.mark.parametrize("status", ["active", "annulee", "terminee"])
+def test_ac_06_2_preserve_history_409(client_alice, client_bob, item_velo, reservation_active, status):
+    item = f"/items/{item_velo['id']}"
+    loan = f"/reservations/{reservation_active['id']}"
+    if status == "terminee":
+        assert client_alice.post(f"{loan}/complete").status_code == 200
+        assert client_bob.post(f"{loan}/avis", json={"note": 4}).status_code == 201
+    elif status == "annulee":
+        assert client_bob.patch(loan, json={"statut": status}).status_code == 200
+    assert client_alice.delete(item).status_code == 409
+    assert client_bob.get(loan).json()["statut"] == status
+    assert client_alice.get(item).json()["review_count"] == int(status == "terminee")
+
+
+def test_ac_06_3_delete_forbidden(client_bob, client_alice, reservation_active):
+    path = f"/items/{reservation_active['item_id']}"
+    assert client_bob.delete(path).status_code == 403
+    assert client_alice.get(path).status_code == 200
 
 
 @pytest.mark.parametrize('method', ['get', 'put', 'patch', 'delete'])
@@ -205,3 +225,57 @@ def test_ac_03_3_new_review_refreshes_rating(client, client_alice, client_bob):
     review_item(client_alice, client_bob, tent, 3)
     after = client.get(path).json()
     assert (after["rating_average"], after["review_count"]) == (4.0, 3)
+
+
+def test_ac_06_2_concurrent_booking_and_delete(engine):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from uuid import uuid4
+
+    from sqlalchemy import delete, select
+    from sqlalchemy.orm import Session
+
+    from app.core.exceptions import Conflict, NotFound
+    from app.models import Item, Reservation, User
+    from app.schemas.reservation import ReservationCreate
+    from app.services.item import ItemService
+    from app.services.reservation import ReservationService
+
+    with Session(engine) as db, db.begin():
+        owner, borrower = [
+            User(email=f"{uuid4()}@example.org", display_name=name, password_hash="x")
+            for name in ("Owner", "Borrower")
+        ]
+        item = Item(owner=owner, titre="Tent", tarif_jour=8)
+        db.add_all([item, borrower])
+        db.flush()
+        item_id, owner_id, borrower_id = item.id, owner.id, borrower.id
+
+    start = Barrier(2, timeout=10)
+    payload = ReservationCreate(item_id=item_id, date_debut="2026-01-01", date_fin="2026-01-02")
+
+    def attempt(booking):
+        try:
+            with Session(engine) as db, db.begin():
+                db.connection()
+                start.wait()
+                if booking:
+                    ReservationService(db).create(payload, current_user_id=borrower_id)
+                else:
+                    ItemService(db).delete(item_id, current_user_id=owner_id)
+            return "ok"
+        except (Conflict, NotFound) as exc:
+            return type(exc)
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            booked, removed = pool.map(attempt, [True, False])
+        assert (booked, removed) in [("ok", Conflict), (NotFound, "ok")]
+        with Session(engine) as db:
+            reservation = db.scalar(select(Reservation).where(Reservation.item_id == item_id))
+            assert (reservation is not None) == (booked == "ok")
+            assert (db.get(Item, item_id) is None) == (removed == "ok")
+    finally:
+        with Session(engine) as db, db.begin():
+            db.execute(delete(Reservation).where(Reservation.item_id == item_id))
+            db.execute(delete(User).where(User.id.in_([owner_id, borrower_id])))

@@ -1,6 +1,6 @@
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload
-from app.models import Item
+from app.models import Item, Reservation
 
 class ItemRepository:
     def __init__(self, db):
@@ -24,6 +24,9 @@ class ItemRepository:
         self.db.add(item)
         self.db.flush()
         return item
+
+    def has_reservations(self, item_id):
+        return self.db.scalar(select(select(Reservation.id).where(Reservation.item_id == item_id).exists()))
 
     def delete(self, item):
         self.db.delete(item)
