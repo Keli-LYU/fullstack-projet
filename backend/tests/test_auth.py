@@ -200,7 +200,7 @@ def test_openapi_marks_protected_routes_and_removes_identity_inputs(client):
     schema = client.get("/openapi.json").json()
     for path, methods in schema["paths"].items():
         for method, operation in methods.items():
-            protected = path.startswith("/reservations") or path in ("/auth/me", "/auth/me/password") or (
+            protected = path.startswith("/reservations") or path in ("/auth/me", "/auth/me/password", "/items/mine") or (
                 path.startswith("/items") and method in ("post", "put", "patch", "delete"))
             assert bool(operation.get("security")) == protected, (method, path)
     models = schema["components"]["schemas"]

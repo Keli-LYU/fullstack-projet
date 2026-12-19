@@ -62,3 +62,23 @@ class ItemRead(BaseModel):
 class ItemDetail(ItemRead):
     rating_average: float | None
     review_count: int
+
+
+class ListingsQuery(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    skip: int = Field(default=0, ge=0, le=2_147_483_647)
+    limit: int = Field(default=20, ge=1, le=100)
+
+
+class Listing(BaseModel):
+    id: int
+    titre: str
+    tarif_jour: float
+    disponible: bool
+    has_reservations: bool
+
+
+class MyListings(BaseModel):
+    total: int
+    available: int
+    items: list[Listing]

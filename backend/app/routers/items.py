@@ -1,6 +1,8 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Path, Query, Response
 from app.api.deps import CurrentUser, DbSession
-from app.schemas.item import ItemCreate, ItemDetail, ItemRead, ItemUpdate
+from app.schemas.item import ItemCreate, ItemDetail, ItemRead, ItemUpdate, ListingsQuery, MyListings
 from app.services.item import ItemService
 
 router = APIRouter(prefix="/items", tags=["items"])
@@ -15,6 +17,11 @@ def list_items(db: DbSession, skip: int = Query(0, ge=0), limit: int = Query(20,
 @router.post("", response_model=ItemRead, status_code=201)
 def create_item(payload: ItemCreate, current_user: CurrentUser, db: DbSession):
     return ItemService(db).create(payload, current_user_id=current_user.id)
+
+
+@router.get("/mine", response_model=MyListings)
+def my_listings(current_user: CurrentUser, db: DbSession, filters: Annotated[ListingsQuery, Query()]):
+    return ItemService(db).mine(current_user_id=current_user.id, **filters.model_dump())
 
 
 @router.get("/{item_id}", response_model=ItemDetail)

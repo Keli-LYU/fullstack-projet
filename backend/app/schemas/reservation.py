@@ -45,6 +45,12 @@ class LoanScope(BaseModel):
     role: Literal["borrower", "owner"] = "borrower"
 
 
+class LoanStats(BaseModel):
+    active: int
+    terminee: int
+    annulee: int
+
+
 class HistoryQuery(LoanScope):
     statut: LoanStatus | None = None
     skip: int = Field(default=0, ge=0, le=2_147_483_647)

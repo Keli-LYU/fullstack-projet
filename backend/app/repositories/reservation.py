@@ -1,4 +1,4 @@
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from app.models import Avis, Item, Reservation, User
 
 
@@ -46,6 +46,19 @@ class ReservationRepository:
             statement = statement.where(Reservation.statut == statut)
         statement = statement.order_by(Reservation.id.desc()).offset(skip).limit(limit)
         return self.db.execute(statement).mappings().all()
+
+    def stats(self, *, current_user_id, role):
+        viewer, _ = loan_parties(role)
+        statement = (
+            select(
+                func.count().filter(Reservation.statut == "active").label("active"),
+                func.count().filter(Reservation.statut == "terminee").label("terminee"),
+                func.count().filter(Reservation.statut == "annulee").label("annulee"),
+            )
+            .select_from(Reservation).join(Item)
+            .where(viewer == current_user_id)
+        )
+        return self.db.execute(statement).mappings().one()
 
     def overlaps(self, item_id, start, end):
         # Intervalles [début, fin) : deux réservations jointives sont autorisées.

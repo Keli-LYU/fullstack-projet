@@ -23,6 +23,9 @@ class ItemService:
     def list(self, **filters):
         return self.repository.list(**filters)
 
+    def mine(self, *, current_user_id, skip, limit):
+        return self.repository.mine(current_user_id=current_user_id, skip=skip, limit=limit)
+
     def create(self, payload, *, current_user_id):
         return self.repository.add(Item(**payload.model_dump(), owner_id=current_user_id))
 
