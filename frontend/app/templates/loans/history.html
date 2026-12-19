@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "dashboard.html" import metric, pagination, notice %}
+{% block title %}My Loans — GearShare{% endblock %}
+{% block content %}
+{% set owner = view.role == 'owner' %}
+{% set statuses = {"active": "Active", "terminee": "Completed", "annulee": "Cancelled"} %}
+{% set query = "role=" ~ view.role ~ "&statut=" ~ view.statut ~ "&page=" %}
+<div class="dashboard">
+  <div class="dash-heading">
+    <h1>My Loans</h1>
+    <div class="roles" role="navigation" aria-label="Loan role">
+      <a href="/my-loans?role=borrower&amp;statut={{ view.statut }}"{% if not owner %} aria-current="page"{% endif %}>As Borrower</a>
+      <a href="/my-loans?role=owner&amp;statut={{ view.statut }}"{% if owner %} aria-current="page"{% endif %}>As Owner</a>
+    </div>
+  </div>
+  {{ notice(message, view.result == 'conflict') }}
+  <dl class="metrics" aria-label="All loans as {{ view.role }}">
+    {{ metric("Active", stats.active, "active") }}
+    {{ metric("Completed", stats.terminee, "completed") }}
+    {{ metric("Cancelled", stats.annulee, "cancelled") }}
+  </dl>
+  <div class="dash-heading">
+    <h2>{{ "Lending" if owner else "Borrowing" }} history <span class="count">{{ total }}</span></h2>
+    <form method="get" action="/my-loans" class="filters">
+      <input type="hidden" name="role" value="{{ view.role }}">
+      <label for="statut">Status</label>
+      <select id="statut" name="statut">
+        <option value="all">All</option>
+        {% for value, label in statuses.items() %}
+        <option value="{{ value }}"{% if view.statut == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button>Apply</button>
+    </form>
+  </div>
+  {% if loans %}
+  <div class="records">
+    <table aria-label="Loan history">
+      <thead><tr><th>Item</th><th>{{ "Borrower" if owner else "Owner" }}</th><th>Dates</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for loan in loans %}
+        {% set detail = "/items/%s#loan-%s"|format(loan.item_id, loan.id) %}
+        {% set action = "/my-loans/" ~ loan.id %}
+        <tr>
+          <td><a href="{{ detail }}">{{ loan.titre }}</a></td>
+          <td data-label="{{ 'Borrower' if owner else 'Owner' }}">{{ loan.other_party }}</td>
+          <td data-label="Dates"><span><time>{{ loan.date_debut }}</time> – <time>{{ loan.date_fin }}</time></span></td>
+          <td data-label="Status"><span class="badge {{ loan.statut }}">{{ statuses[loan.statut] }}</span></td>
+          <td>
+            <div class="actions">
+              {% if loan.statut == "active" %}
+              {% if owner %}
+              <form method="post" action="{{ action }}/complete?{{ query }}{{ view.page }}">
+                <button>Complete loan</button>
+              </form>
+              {% endif %}
+              <form method="post" action="{{ action }}/cancel?{{ query }}{{ view.page }}">
+                <button class="secondary">Cancel reservation</button>
+              </form>
+              {% elif loan.statut == "terminee" and not owner %}
+                {% if loan.has_review %}<span>Review submitted</span>
+                {% else %}<a href="{{ detail }}">Leave a review</a>{% endif %}
+              {% else %}
+              <a href="{{ detail }}">View details</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {{ pagination(view.page, last_page, "/my-loans?" ~ query) }}
+  </div>
+  {% else %}
+  <div class="empty">
+    {% if view.statut != 'all' %}
+      <p>No {{ statuses[view.statut]|lower }} loans.</p>
+      <a href="/my-loans?role={{ view.role }}">Show all statuses</a>
+    {% elif owner %}
+      <p>No one has reserved your items yet.</p>
+      <a href="/items/new">List an item</a>
+    {% else %}
+      <p>You haven’t borrowed anything yet.</p>
+      <a href="/items">Browse items</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

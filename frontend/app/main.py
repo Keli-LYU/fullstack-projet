@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api_client import ApiError
 from app.auth import COOKIE_SECURE, COOKIE_TOKEN, local_path
-from app.routers import account, auth, items, reservations
+from app.routers import account, auth, items, loans, reservations
 from app.templating import BASE_DIR, templates
 
 app = FastAPI(title="GearShare — frontend")
@@ -14,6 +14,7 @@ app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 app.include_router(auth.router)
 app.include_router(account.router)
 app.include_router(items.router)
+app.include_router(loans.router)
 app.include_router(reservations.router)
 
 
@@ -28,6 +29,10 @@ def api_error_page(request: Request, exc: ApiError):
         target = request.url.path if request.method == "GET" else "/items"
         if request.method == "POST" and request.url.path.startswith("/account/"):
             target = "/account"
+        elif request.method == "POST" and request.url.path.startswith("/my-loans/"):
+            target = "/my-loans"
+        elif request.method == "POST" and request.url.path.startswith("/my-listings/"):
+            target = "/my-listings"
         elif request.method == "POST" and request.url.path == "/items":
             target = "/items/new"
         elif request.method == "POST" and "/reservations" in request.url.path and "item_id" in request.path_params:

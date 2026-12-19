@@ -5,4 +5,11 @@
 {% for item in items %}<tr><td><a href="/items/{{ item.id }}">{{ item.titre }}</a></td><td>{{ item.tarif_jour }} €</td><td>{{ "Available" if item.disponible else "Unavailable" }}</td></tr>
 {% else %}<tr><td colspan="3">No items available yet.</td></tr>{% endfor %}
 </tbody></table>
+{% if page > 1 or has_next %}
+<div class="pager" role="navigation" aria-label="Pagination">
+  {% if page > 1 %}<a rel="prev" href="/items?page={{ page - 1 }}">Previous</a>{% endif %}
+  <span>Page {{ page }}</span>
+  {% if has_next %}<a rel="next" href="/items?page={{ page + 1 }}">Next</a>{% endif %}
+</div>
+{% endif %}
 {% endblock %}

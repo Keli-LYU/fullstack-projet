@@ -48,14 +48,32 @@ class ApiClient:
             raise ApiError(response.status_code, detail)
         return response.json() if response.content else None
 
-    def list_items(self):
-        return self._request('GET', '/items')
+    def list_items(self, *, skip, limit):
+        return self._request("GET", "/items", params={"disponible": True, "skip": skip, "limit": limit})
+
+    def my_listings(self, *, token, skip, limit):
+        return self._request("GET", "/items/mine", token=token, params={"skip": skip, "limit": limit})
+
+    def update_item(self, item_id, changes, *, token):
+        return self._request("PATCH", f"/items/{item_id}", token=token, json=changes)
+
+    def delete_item(self, item_id, *, token):
+        return self._request("DELETE", f"/items/{item_id}", token=token)
 
     def get_item(self, item_id):
         return self._request('GET', f'/items/{item_id}')
 
     def create_item(self, data, *, token):
         return self._request('POST', '/items', token=token, json=data)
+
+    def loan_history(self, *, token, role, statut, skip, limit):
+        params = {"role": role, "skip": skip, "limit": limit}
+        if statut != "all":
+            params["statut"] = statut
+        return self._request("GET", "/reservations/history", token=token, params=params)
+
+    def loan_stats(self, *, token, role):
+        return self._request("GET", "/reservations/stats", token=token, params={"role": role})
 
     def list_reservations(self, item_id, *, token):
         reservations = []

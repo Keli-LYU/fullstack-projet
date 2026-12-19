@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "dashboard.html" import metric, pagination, notice %}
+{% block title %}My Listings — GearShare{% endblock %}
+{% block content %}
+<div class="dashboard">
+  <div class="dash-heading">
+    <h1>My Listings</h1>
+    <a class="button" href="/items/new">+ List an item</a>
+  </div>
+  {{ notice(message, conflict) }}
+  <dl class="metrics" aria-label="Listing totals">
+    {{ metric("Total listings", total, "box") }}
+    {{ metric("Available", available, "available") }}
+    {{ metric("Completed loans", completed, "completed") }}
+  </dl>
+  {% if items %}
+  <div class="dash-heading"><h2>Your items</h2></div>
+  <div class="records">
+    <table aria-label="Your items">
+      <thead><tr><th>Item</th><th>Daily rate</th><th>Availability</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for item in items %}
+        {% set path = "/my-listings/" ~ item.id %}
+        <tr>
+          <td><a href="/items/{{ item.id }}">{{ item.titre }}</a></td>
+          <td data-label="Daily rate">€{{ "%.2f"|format(item.tarif_jour) }}</td>
+          <td data-label="Availability">
+            {% if item.disponible %}<span class="badge available">Available</span>
+            {% else %}<span class="badge unlisted">Unlisted</span>{% endif %}
+          </td>
+          <td>
+            <div class="actions">
+              <a class="button secondary" href="{{ path }}/edit?page={{ page }}">Edit</a>
+              <form method="post" action="{{ path }}/availability?page={{ page }}">
+                <button name="disponible" value="{{ 'false' if item.disponible else 'true' }}">{{ "Unlist" if item.disponible else "Relist" }}</button>
+              </form>
+              {% if not item.has_reservations %}
+                <a class="delete-link" href="{{ path }}/delete?page={{ page }}">Delete</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {{ pagination(page, last_page, "/my-listings?page=") }}
+  </div>
+  <p class="hint">Items with reservation history can’t be deleted. Unlist them to stop new reservations.</p>
+  {% else %}
+  <div class="empty">
+    <p>You haven’t listed any items yet.</p>
+    <a href="/items/new">List your first item</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

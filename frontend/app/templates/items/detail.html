@@ -19,6 +19,9 @@
 <p><a href="/connexion?suivant=/items/{{ item.id }}">Sign in to reserve this item or manage your loans</a></p>
 {% else %}
 {% set is_owner = viewer.id == item.owner_id %}
+{% if is_owner %}
+<p><a href="/my-listings/{{ item.id }}/edit">Edit item</a> · <a href="/my-listings">Manage listings</a></p>
+{% endif %}
 {% if not is_owner and item.disponible %}
 <h2>Reserve this item</h2>
 <form method="post" action="/items/{{ item.id }}/reservations">
@@ -32,7 +35,7 @@
 {% set statuses = {"active": "Active", "annulee": "Cancelled", "terminee": "Completed"} %}
 {% for reservation in reservations|reverse %}
   {% set path = "/items/%s/reservations/%s"|format(item.id, reservation.id) %}
-  <section>
+  <section id="loan-{{ reservation.id }}">
     <h3>{{ reservation.date_debut }} – {{ reservation.date_fin }} · {{ statuses[reservation.statut] }}</h3>
     {% if reservation.statut == "active" %}
       {% if is_owner %}

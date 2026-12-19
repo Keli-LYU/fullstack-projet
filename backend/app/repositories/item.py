@@ -1,6 +1,8 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload
-from app.models import Item
+
+from app.models import Item, Reservation
+
 
 class ItemRepository:
     def __init__(self, db):
@@ -20,10 +22,25 @@ class ItemRepository:
             statement = statement.where(Item.disponible == disponible)
         return list(self.db.scalars(statement.offset(skip).limit(limit)))
 
+    def mine(self, *, current_user_id, skip, limit):
+        owned = Item.owner_id == current_user_id
+        total, available = self.db.execute(
+            select(func.count(Item.id), func.count(Item.id).filter(Item.disponible)).where(owned)
+        ).one()
+        statement = (
+            select(Item.id, Item.titre, Item.tarif_jour, Item.disponible,
+                   Item.reservations.any().label("has_reservations"))
+            .where(owned).order_by(Item.id.desc()).offset(skip).limit(limit)
+        )
+        return {"total": total, "available": available, "items": self.db.execute(statement).mappings().all()}
+
     def add(self, item):
         self.db.add(item)
         self.db.flush()
         return item
+
+    def has_reservations(self, item_id):
+        return self.db.scalar(select(select(Reservation.id).where(Reservation.item_id == item_id).exists()))
 
     def delete(self, item):
         self.db.delete(item)
