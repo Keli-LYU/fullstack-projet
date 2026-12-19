@@ -1,8 +1,16 @@
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
-from app.core.exceptions import BusinessError, Conflict, Forbidden, NotFound
-from app.routers import auth, items, reservations
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+from app.api.deps import credentials_error
+from app.core.exceptions import (
+    BusinessError,
+    Conflict,
+    Forbidden,
+    InvalidSession,
+    NotFound,
+)
+from app.routers import auth, items, reservations
 
 app = FastAPI(title='GearShare API', version='0.3.0')
 app.include_router(auth.router)
@@ -11,6 +19,9 @@ app.include_router(reservations.router)
 
 @app.exception_handler(BusinessError)
 def business_error(request: Request, exc: BusinessError):
+    if isinstance(exc, InvalidSession):
+        error = credentials_error()
+        return JSONResponse({"detail": error.detail}, status_code=error.status_code, headers=error.headers)
     status = 404 if isinstance(exc, NotFound) else 409 if isinstance(exc, Conflict) else 403 if isinstance(exc, Forbidden) else 400
     return JSONResponse({'detail': str(exc)}, status_code=status)
 

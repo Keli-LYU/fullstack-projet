@@ -2,10 +2,12 @@ import unittest
 from html.parser import HTMLParser
 from unittest.mock import patch
 
-from fastapi.testclient import TestClient
-
 from app.api_client import ApiError, api_client
 from app.main import app
+from fastapi.testclient import TestClient
+
+OWNER = "019ba200-1000-7100-8000-000000000001"
+BORROWER = "019ba200-1000-7100-8000-000000000002"
 
 
 class LoanForms(HTMLParser):
@@ -39,15 +41,15 @@ class LoanTests(unittest.TestCase):
         self.addCleanup(self.client.close)
         self.path = "/items/7/reservations/9"
         self.item = {
-            "id": 7, "owner_id": 1, "owner": {"display_name": "Alice"}, "titre": "Camera",
+            "id": 7, "owner_id": OWNER, "owner": {"display_name": "Alice"}, "titre": "Camera",
             "tarif_jour": 8, "disponible": True, "rating_average": None, "review_count": 0,
         }
         self.loan = {
-            "id": 9, "borrower_id": 2, "statut": "active", "has_review": False,
+            "id": 9, "borrower_id": BORROWER, "statut": "active", "has_review": False,
             "date_debut": "2026-01-01", "date_fin": "2026-01-02",
         }
         self.mock_api("get_item", return_value=self.item)
-        self.me = self.mock_api("me", return_value={"id": 2})
+        self.me = self.mock_api("me", return_value={"id": BORROWER})
         self.loans = self.mock_api("list_reservations", return_value=[self.loan])
 
     def mock_api(self, method, **options):
@@ -77,13 +79,13 @@ class LoanTests(unittest.TestCase):
     def test_loan_actions_by_role_and_status(self):
         self.client.cookies.set("access_token", "token")
         for viewer, status, reviewed, complete, review in [
-            (1, "active", False, True, False),
-            (2, "active", False, False, False),
-            (1, "terminee", False, False, False),
-            (2, "terminee", False, False, True),
-            (2, "terminee", True, False, False),
-            (2, "annulee", False, False, False),
-            (1, "annulee", False, False, False),
+            (OWNER, "active", False, True, False),
+            (BORROWER, "active", False, False, False),
+            (OWNER, "terminee", False, False, False),
+            (BORROWER, "terminee", False, False, True),
+            (BORROWER, "terminee", True, False, False),
+            (BORROWER, "annulee", False, False, False),
+            (OWNER, "annulee", False, False, False),
         ]:
             with self.subTest(viewer=viewer, status=status, reviewed=reviewed):
                 self.me.return_value = {"id": viewer}
@@ -109,13 +111,13 @@ class LoanTests(unittest.TestCase):
     def test_authenticated_actions_forward_token_and_redirect(self):
         self.client.cookies.set("access_token", "token")
         send = self.mock_api("_request", return_value={})
-        self.me.return_value = {"id": 1}
+        self.me.return_value = {"id": OWNER}
         form = LoanForms(self.client.get("/items/7").text).forms[self.path + "/complete"]
         response = self.client.request(form["method"], form["action"])
         self.assertEqual(response.status_code, 303)
         self.assertTrue(response.headers["location"].startswith("/items/7?"))
         send.assert_called_once_with("POST", "/reservations/9/complete", token="token")
-        self.me.return_value = {"id": 2}
+        self.me.return_value = {"id": BORROWER}
         self.loan["statut"] = "terminee"
         form = LoanForms(self.client.get("/items/7").text).forms[self.path + "/avis"]
         for comment in ["", "Helpful"]:
@@ -145,11 +147,11 @@ class LoanTests(unittest.TestCase):
             ("avis", "create_review", 409, "You can only review a completed loan."),
             ("avis", "create_review", 409, "You have already reviewed this loan."),
         ]:
-            with self.subTest(action=action, message=message):
-                with patch.object(api_client, method, side_effect=ApiError(status, message)):
-                    response = self.client.post(f"{self.path}/{action}", data={"note": "4"})
-                    self.assertEqual(response.status_code, status)
-                    self.assertIn(message, response.text)
+            with (self.subTest(action=action, message=message),
+                  patch.object(api_client, method, side_effect=ApiError(status, message))):
+                response = self.client.post(f"{self.path}/{action}", data={"note": "4"})
+                self.assertEqual(response.status_code, status)
+                self.assertIn(message, response.text)
 
     def test_bad_rating_keeps_comment_for_retry(self):
         self.client.cookies.set("access_token", "token")

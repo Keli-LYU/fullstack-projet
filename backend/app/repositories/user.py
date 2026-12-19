@@ -1,4 +1,5 @@
 from sqlalchemy import select
+
 from app.models import User
 
 
@@ -16,3 +17,7 @@ class UserRepository:
         self.db.add(user)
         self.db.flush()
         return user
+
+    def get_for_update(self, user_id):
+        # The authentication dependency may already have cached a stale instance.
+        return self.db.get(User, user_id, with_for_update=True, populate_existing=True)

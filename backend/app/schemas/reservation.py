@@ -1,5 +1,6 @@
 from datetime import date
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -20,7 +21,7 @@ class ReservationCreate(BaseModel):
 
 class ReservationRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    borrower_id: int
+    borrower_id: UUID
     id: int
     item_id: int
     date_debut: date

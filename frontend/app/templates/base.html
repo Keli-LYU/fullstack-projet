@@ -10,8 +10,9 @@
   <header>
     <nav>
       <a href="/" class="logo">GearShare</a>
-      <a href="/items">Items</a>
+      <a class="items-link" href="/items">Items</a>
       {% if request.cookies.get('access_token') %}
+      <a href="/account"{% if request.url.path.startswith('/account') %} aria-current="page"{% endif %}>Account</a>
       <form method="post" action="/deconnexion"><button>Sign out</button></form>
       {% else %}
       <a href="/connexion">Sign in</a>

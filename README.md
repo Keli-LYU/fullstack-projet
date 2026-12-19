@@ -33,6 +33,18 @@ docker compose up -d --build
 
 The backend applies the Alembic migrations automatically on startup.
 
+## Account & Profile
+
+Open [Account](http://localhost:8080/account) after signing in. Display names are unique
+after trimming and Unicode case folding. A rename releases the old name without changing
+ownership. Changing a password requires the current password and signs out every session.
+
+**Upgrading an existing database** changes user IDs from integers to UUIDv7 strings and
+invalidates old login tokens. Back up the database and pause writes before starting the
+updated backend. Read the [migration and rollback notes](REVIEW-account-profile.md#rollout)
+before upgrading. The [feature specification](docs/features/account-profile/fiche.md) and
+[implementation plan](docs/features/account-profile/plan.md) track the acceptance tests.
+
 ## Tests
 
 ```bash

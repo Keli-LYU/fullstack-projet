@@ -10,16 +10,17 @@ from app.templating import templates
 router = APIRouter()
 
 
-def auth_form(request, template, *, email="", display_name="", suivant=None, errors=None, status_code=200):
+def auth_form(request, template, *, email="", display_name="", suivant=None, errors=None, status_code=200,
+              password_changed=False):
     return templates.TemplateResponse(request, template, {
         "email": email, "display_name": display_name, "suivant": local_path(suivant),
-        "errors": errors or [],
+        "errors": errors or [], "password_changed": password_changed,
     }, status_code=status_code)
 
 
 @router.get("/connexion")
-def login_page(request: Request, suivant: str | None = None):
-    return auth_form(request, "auth/connexion.html", suivant=suivant)
+def login_page(request: Request, suivant: str | None = None, password_changed: str = ""):
+    return auth_form(request, "auth/connexion.html", suivant=suivant, password_changed=password_changed == "1")
 
 
 @router.post("/connexion")
@@ -52,7 +53,12 @@ def register(request: Request, email: str = Form(""), password: str = Form(""),
     except ApiError as exc:
         if exc.status_code not in (409, 422):
             raise
-        errors = ["This email address is already registered."] if exc.status_code == 409 else exc.messages()
+        if exc.status_code == 409:
+            messages = {"This display name is already taken.", "This email address is already registered."}
+            errors = [exc.detail if isinstance(exc.detail, str) and exc.detail in messages
+                      else "Unable to create this account. Please check your details."]
+        else:
+            errors = exc.messages()
         return auth_form(request, "auth/inscription.html", email=email, display_name=display_name,
                          suivant=suivant, errors=errors,
                          status_code=exc.status_code)

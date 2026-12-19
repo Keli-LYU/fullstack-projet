@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
@@ -18,7 +20,7 @@ class AvisRepository:
         )
         return self.db.scalar(statement)
 
-    def lender_rating(self, owner_id: int):
+    def lender_rating(self, owner_id: UUID):
         statement = (
             select(func.avg(Avis.note), func.count(Avis.id))
             .join(Reservation, Reservation.id == Avis.reservation_id)

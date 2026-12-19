@@ -1,7 +1,15 @@
 from datetime import date
+from typing import TYPE_CHECKING
+from uuid import UUID
+
 from sqlalchemy import CheckConstraint, Date, ForeignKey, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.models.base import Base
+
+if TYPE_CHECKING:
+    from app.models import Item, User
+
 
 class Reservation(Base):
     __tablename__ = 'reservations'
@@ -11,7 +19,7 @@ class Reservation(Base):
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     item_id: Mapped[int] = mapped_column(ForeignKey('items.id', ondelete='CASCADE'), index=True)
-    borrower_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='NO ACTION'), index=True)
+    borrower_id: Mapped[UUID] = mapped_column(ForeignKey('users.id', ondelete='NO ACTION'), index=True)
     date_debut: Mapped[date] = mapped_column(Date)
     date_fin: Mapped[date] = mapped_column(Date)
     statut: Mapped[str] = mapped_column(Text, server_default='active')

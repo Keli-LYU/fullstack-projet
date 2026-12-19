@@ -1,32 +1,51 @@
-import psycopg
-from psycopg import sql
-import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
-from sqlalchemy.engine import make_url
-from sqlalchemy.orm import Session
+from contextlib import contextmanager
+from uuid import uuid4
 
+import psycopg
+import pytest
 from app.api.deps import get_db
 from app.core.config import settings
 from app.core.security import create_access_token
 from app.main import app
 from app.models import Base, User
+from fastapi.testclient import TestClient
+from psycopg import sql
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
+from sqlalchemy.orm import Session
+
+
+@contextmanager
+def temporary_database():
+    normal = make_url(settings.database_url)
+    url = make_url(settings.test_database_url) if settings.test_database_url else normal.set(database=normal.database + "_test")
+    if not url.database.endswith("_test") or url.database == normal.database:
+        raise RuntimeError("Tests require a separate *_test database")
+    # Never reuse a test schema from before an incompatible migration.
+    url = url.set(database=f"gearshare_{uuid4().hex}_test")
+    admin_url = url.set(drivername="postgresql", database="postgres").render_as_string(hide_password=False)
+    name = sql.Identifier(url.database)
+    with psycopg.connect(admin_url, autocommit=True) as admin:
+        admin.execute(sql.SQL("CREATE DATABASE {}").format(name))
+        engine = create_engine(url)
+        try:
+            yield engine
+        finally:
+            engine.dispose()
+            admin.execute(sql.SQL("DROP DATABASE {}").format(name))
 
 
 @pytest.fixture(scope="session")
 def engine():
-    normal = make_url(settings.database_url)
-    url = make_url(settings.test_database_url) if settings.test_database_url else normal.set(database=normal.database + "_test")
-    if not url.database.endswith("_test") or url == normal:
-        raise RuntimeError("Tests require a separate *_test database")
-    admin_url = url.set(drivername="postgresql", database="postgres").render_as_string(hide_password=False)
-    with psycopg.connect(admin_url, autocommit=True) as admin:
-        if not admin.execute("SELECT 1 FROM pg_database WHERE datname = %s", (url.database,)).fetchone():
-            admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(url.database)))
-    engine = create_engine(url)
-    Base.metadata.create_all(engine)
-    yield engine
-    engine.dispose()
+    with temporary_database() as db_engine:
+        Base.metadata.create_all(db_engine)
+        yield db_engine
+
+
+@pytest.fixture
+def migration_engine():
+    with temporary_database() as db_engine:
+        yield db_engine
 
 
 @pytest.fixture
@@ -74,7 +93,7 @@ def charlie(db, bob):
 
 
 def authenticated_client(user):
-    return TestClient(app, headers={"Authorization": f"Bearer {create_access_token(user.id)}"})
+    return TestClient(app, headers={"Authorization": f"Bearer {create_access_token(user.id, user.token_version)}"})
 
 
 @pytest.fixture

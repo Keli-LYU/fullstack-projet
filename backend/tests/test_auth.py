@@ -1,14 +1,14 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid4
 
 import jwt
 import pytest
-from sqlalchemy import select
-
 from app.core.config import settings
 from app.core.exceptions import Forbidden
 from app.core.security import create_access_token, verify_password
 from app.models import User
 from app.services.item import ItemService
+from sqlalchemy import select
 
 PASSWORD = "motdepasse-alice"
 REGISTER = {"email": "new@esiee.fr", "password": PASSWORD, "display_name": "Nouveau"}
@@ -17,7 +17,7 @@ REGISTER = {"email": "new@esiee.fr", "password": PASSWORD, "display_name": "Nouv
 def assert_unauthorized(response):
     assert response.status_code == 401, response.text
     assert response.headers["WWW-Authenticate"] == "Bearer"
-    assert response.json() == {"detail": "Authentification requise ou invalide."}
+    assert response.json() == {"detail": "Authentication required or invalid."}
 
 
 def test_registration_hash_and_duplicate(client, db):
@@ -40,8 +40,9 @@ def test_invalid_registration_never_echoes_password(client, changes):
     assert changes.get("password", "not-present") not in response.text
 
 
-def test_successful_login_and_me(client):
+def test_ac_01_1_registration_assigns_stable_uuid7(client):
     user = client.post("/auth/register", json=REGISTER).json()
+    assert UUID(user["id"]).version == 7
     response = client.post("/auth/login", data={"username": REGISTER["email"], "password": PASSWORD})
     assert response.status_code == 200, response.text
     result = response.json()
@@ -114,7 +115,7 @@ def test_booking_identity_and_own_item(request, role, status, item_velo):
     if status == 401:
         assert_unauthorized(response)
     elif status == 201:
-        assert response.json()["borrower_id"] == request.getfixturevalue(role).id
+        assert response.json()["borrower_id"] == str(request.getfixturevalue(role).id)
 
 
 def test_identity_fields_cannot_be_spoofed(client_alice, client_bob, alice, bob, item_velo):
@@ -122,10 +123,10 @@ def test_identity_fields_cannot_be_spoofed(client_alice, client_bob, alice, bob,
     for method in ("post", "put", "patch"):
         path = "/items" if method == "post" else f"/items/{item_velo['id']}"
         assert client_alice.request(method, path, json={"titre": "Autre objet", "tarif_jour": 5,
-            "owner_id": bob.id}).status_code == 422
+            "owner_id": str(bob.id)}).status_code == 422
     response = client_alice.post("/items", json={"titre": "Mon objet", "tarif_jour": 5})
-    assert response.status_code == 201 and response.json()["owner_id"] == alice.id
-    assert client_bob.post("/reservations", json={"borrower_id": alice.id, "item_id": item_velo["id"],
+    assert response.status_code == 201 and response.json()["owner_id"] == str(alice.id)
+    assert client_bob.post("/reservations", json={"borrower_id": str(alice.id), "item_id": item_velo["id"],
         "date_debut": "2026-12-01", "date_fin": "2026-12-05"}).status_code == 422
 
 
@@ -138,15 +139,16 @@ def test_service_checks_ownership_without_http(db, item_velo, bob):
 def test_clients_really_are_distinct(client, client_alice, client_bob, alice, bob):
     assert len({id(client), id(client_alice), id(client_bob)}) == 3
     assert_unauthorized(client.get("/auth/me"))
-    assert client_alice.get("/auth/me").json()["id"] == alice.id
-    assert client_bob.get("/auth/me").json()["id"] == bob.id
+    assert client_alice.get("/auth/me").json()["id"] == str(alice.id)
+    assert client_bob.get("/auth/me").json()["id"] == str(bob.id)
 
 
 @pytest.mark.parametrize("kind", ["absent", "basic", "junk", "expired", "wrong-key", "none", "HS384",
-    "no-exp", "no-iat", "no-sub", "bad-sub", "large-sub", "integer-sub", "future"])
+    "no-exp", "no-iat", "no-sub", "bad-sub", "large-sub", "integer-sub", "future", "legacy", "uuid4",
+    "no-token_version", "bad-version", "stale-version"])
 def test_token_rejections_share_one_401(client, alice, kind):
-    now = datetime.now(timezone.utc)
-    payload = {"sub": str(alice.id), "iat": now, "exp": now + timedelta(minutes=1)}
+    now = datetime.now(UTC)
+    payload = {"sub": str(alice.id), "token_version": 0, "iat": now, "exp": now + timedelta(minutes=1)}
     key = settings.jwt_secret.get_secret_value()
     algorithm = "HS256"
     if kind == "absent":
@@ -163,7 +165,11 @@ def test_token_rejections_share_one_401(client, alice, kind):
         if kind.startswith("no-"): del payload[kind[3:]]
         if kind == "bad-sub": payload["sub"] = "not-a-number"
         if kind == "large-sub": payload["sub"] = "9" * 100
-        if kind == "integer-sub": payload["sub"] = alice.id
+        if kind == "integer-sub": payload["sub"] = 1
+        if kind == "legacy": payload["sub"] = "1"
+        if kind == "uuid4": payload["sub"] = str(uuid4())
+        if kind == "bad-version": payload["token_version"] = False
+        if kind == "stale-version": payload["token_version"] = 1
         if kind == "future": payload["iat"] = now + timedelta(minutes=5)
         token = jwt.encode(payload, key, algorithm=algorithm)
         headers = {"Authorization": "Bearer " + token}
@@ -173,20 +179,20 @@ def test_token_rejections_share_one_401(client, alice, kind):
 def test_deleted_user_token_is_rejected(client, db):
     user = User(email="carol@esiee.fr", display_name="Carol", password_hash="x")
     db.add(user); db.flush()
-    token = create_access_token(user.id)
+    token = create_access_token(user.id, user.token_version)
     db.delete(user); db.flush()
     assert_unauthorized(client.get("/auth/me", headers={"Authorization": "Bearer " + token}))
 
 
 def test_weak_secret_allows_forgery_and_real_key_rejects_it(client, bob, monkeypatch):
     from pydantic import SecretStr
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     with monkeypatch.context() as context:
         context.setattr(settings, "jwt_secret", SecretStr("secret"))
-        forged = jwt.encode({"sub": str(bob.id), "iat": now, "exp": now + timedelta(minutes=1)},
+        forged = jwt.encode({"sub": str(bob.id), "token_version": 0, "iat": now, "exp": now + timedelta(minutes=1)},
                             "secret", algorithm="HS256")
         response = client.get("/auth/me", headers={"Authorization": "Bearer " + forged})
-        assert response.status_code == 200 and response.json()["id"] == bob.id
+        assert response.status_code == 200 and response.json()["id"] == str(bob.id)
     assert_unauthorized(client.get("/auth/me", headers={"Authorization": "Bearer " + forged}))
 
 
@@ -194,11 +200,30 @@ def test_openapi_marks_protected_routes_and_removes_identity_inputs(client):
     schema = client.get("/openapi.json").json()
     for path, methods in schema["paths"].items():
         for method, operation in methods.items():
-            protected = path.startswith("/reservations") or path == "/auth/me" or (
+            protected = path.startswith("/reservations") or path in ("/auth/me", "/auth/me/password") or (
                 path.startswith("/items") and method in ("post", "put", "patch", "delete"))
             assert bool(operation.get("security")) == protected, (method, path)
     models = schema["components"]["schemas"]
     for name in ("ItemCreate", "ItemUpdate"):
         assert "owner_id" not in models[name]["properties"]
+    assert set(models["ProfileUpdate"]["properties"]) == {"display_name"}
+    assert set(models["PasswordChange"]["properties"]) == {"current_password", "new_password"}
     assert "borrower_id" not in models["ReservationCreate"]["properties"]
     assert not {"password", "password_hash"}.intersection(models["UserRead"]["properties"])
+
+
+def test_ac_01_5_registration_rejects_taken_name(client, db):
+    assert client.post("/auth/register", json={**REGISTER, "display_name": "Straße"}).status_code == 201
+    response = client.post("/auth/register", json={
+        **REGISTER, "email": "second@example.org", "display_name": " STRASSE ",
+    })
+    assert response.status_code == 409
+    assert response.json()["detail"] == "This display name is already taken."
+    assert db.scalar(select(User).where(User.email == "second@example.org")) is None
+
+
+@pytest.mark.parametrize("field", ["id", "user_id", "token_version", "display_name_key"])
+def test_ac_01_4_reject_supplied_identity(client, db, field):
+    response = client.post("/auth/register", json={**REGISTER, field: str(uuid4())})
+    assert response.status_code == 422
+    assert db.scalar(select(User)) is None
