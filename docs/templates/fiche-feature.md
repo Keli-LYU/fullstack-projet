@@ -1,37 +1,39 @@
-# 功能规格 — <功能名称>
+# Feature specification — <feature name>
 
-> 将本模板复制到 `docs/features/<nom-feature>/fiche.md`。第 1 至 5 节描述需求及其原因，
-> 第 6 至 8 节记录成本和决策。详细实现方式写入实施计划。
+> Copy this template to `docs/features/<nom-feature>/fiche.md`. Sections 1–5 explain the need and its rationale.
+> Sections 6–8 record costs and decisions. Put implementation details in the implementation plan.
 
-**状态**　草稿 / 已确认  
-**作者**  
-**日期**
+**Status** Draft / Confirmed
 
-## 1. 问题
+**Author**
 
-- 用户遇到了什么问题？描述用户遇到的困难。
-- 哪些迹象表明这个问题存在？
+**Date**
 
-## 2. 假设与衡量指标
+## 1. Problem
 
-> *如果我们做出［改动］，那么［用户］将表现出［预期行为］。*
+- What difficulty does the user face?
+- What evidence shows that this problem exists?
 
-- **衡量指标**　用什么数据来判断假设是否成立？
+## 2. Hypothesis and metrics
 
-## 3. 涉及的用户
+> *If we make [change], then [users] will [expected behavior].*
 
-- 角色 1（例如借用者）及其目标
-- 角色 2 及其目标
+- **Metrics** What data will tell us whether the hypothesis holds?
 
-## 4. 用户故事与验收标准
+## 3. Users affected
 
-用户故事格式为 *作为［角色］，我希望［行动］，以便［收益］*。
-验收标准采用 *Given / When / Then* 格式，描述可观察的结果。**包含拒绝场景**，
-例如未登录、无权限、资源不存在、重复提交或数据无效。
+- Role 1 (e.g. borrower) and their goal
+- Role 2 and their goal
 
-### US-01 — <标题>
+## 4. User stories and acceptance criteria
 
-作为……，我希望……，以便……。
+Write each story as *As a [role], I want to [action] so that [benefit]*.
+Describe observable outcomes using *Given / When / Then*. **Include rejection cases**
+such as missing authentication, insufficient permissions, missing resources, duplicate submissions or invalid data.
+
+### US-01 — <title>
+
+As a ..., I want to ... so that ...
 
 ```text
 AC-01.1  Given ...
@@ -43,51 +45,51 @@ AC-01.2  Given ...
          Then  ...
 ```
 
-### US-02 — <标题>
+### US-02 — <title>
 
-……
+...
 
-## 5. 范围外事项
+## 5. Out of scope
 
-- 列出本版本有意排除的事项。
+- List what this release deliberately excludes.
 
-## 6. 技术评估
+## 6. Technical assessment
 
-### 6.1. 各层影响
+### 6.1. Impact by layer
 
-| 层级 | 影响 |
+| Layer | Impact |
 |---|---|
-| 数据库（表、约束、迁移） | |
-| 业务模型（规则及校验位置） | |
-| API（路由、状态码） | |
-| 授权（角色与权限） | |
-| 前端（页面、表单） | |
-| 现有系统缺失的前置条件 | |
+| Database (tables, constraints, migrations) | |
+| Business model (rules and where validation belongs) | |
+| API (routes and status codes) | |
+| Authorization (roles and permissions) | |
+| Frontend (pages and forms) | |
+| Prerequisites missing from the current system | |
 
-### 6.2. 风险
+### 6.2. Risks
 
-- 安全
-- 现有数据
-- 性能
+- Security
+- Existing data
+- Performance
 
-### 6.3. 工作量预估
+### 6.3. Effort estimate
 
-选择 S / M / L，并说明理由。
+Choose S / M / L and explain why.
 
-## 7. 选项与权衡
+## 7. Options and trade-offs
 
-每项重要选择占一行，由用户填写“决定及理由”。
+Use one row per major choice. Leave the final column for the user.
 
-| 问题 | 方案 A | 方案 B | 决定及理由 |
+| Question | Option A | Option B | Decision and rationale |
 |---|---|---|---|
 | | | | |
 
-## 8. MVP 与后续迭代
+## 8. MVP and future iterations
 
-- **MVP** 是能验证假设的最小版本。列出包含的用户故事。
+- **MVP** is the smallest release that can test the hypothesis. List its user stories.
 - **V2**
-- **以后处理 / 待办**
+- **Later / backlog**
 
-## 9. 待解决的问题
+## 9. Open questions
 
-- ……
+- ...

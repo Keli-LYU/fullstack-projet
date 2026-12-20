@@ -1,62 +1,63 @@
-# 实施计划 — <功能名称>
+# Implementation plan — <feature name>
 
-> 将本模板复制到 `docs/features/<nom-feature>/plan.md`。以已确认的功能规格为依据，
-> 围绕 MVP 制定计划。每一步都应能独立实现、测试和审查，并保持应用可运行。
+> Copy this template to `docs/features/<nom-feature>/plan.md`. Base the MVP plan on the confirmed specification.
+> Each step should be independently implementable, testable and reviewable while keeping the application runnable.
 
-**功能规格**　[fiche.md](fiche.md)  
-**状态**　草稿 / 已确认 / 进行中 / 已交付
+**Feature specification** [fiche.md](fiche.md)
 
-## 1. 实施范围
+**Status** Draft / Confirmed / In progress / Delivered
 
-- 本计划涵盖的用户故事（US-01、US-02 等）
-- 推迟到后续迭代的事项
+## 1. Scope
 
-## 2. 已定决策
+- User stories covered by this plan (US-01, US-02, etc.)
+- Work deferred to later iterations
 
-汇总功能规格第 7 节的决策，以及编写计划时作出的技术决策，例如路由命名、规则放置位置和迁移方案。
+## 2. Decisions
 
-- ……
+Summarize the decisions from section 7 of the specification and technical choices made during planning, such as route names, where rules belong and the migration strategy.
 
-## 3. 实施步骤
+- ...
 
-每一步对应一个完整的提交或 PR。先处理前置条件，再按数据库、业务层、API、前端的顺序推进。
+## 3. Implementation steps
 
-### 步骤 1 — <标题>
+Each step corresponds to a complete commit or PR. Address prerequisites first, then the database, business layer, API and frontend in that order.
 
-- **目标**　用一句话描述。
-- **涉及文件**
+### Step 1 — <title>
+
+- **Goal** Describe the goal in one sentence.
+- **Files**
   - `backend/app/...`
-- **改动**
-  - ……
-- **待编写的测试**
-  - `test_ac_01_2_...`，说明它验证的行为。
-- **覆盖的验收标准**　AC-01.2
-- **验证方式**　用于确认步骤完成的命令或请求。
+- **Changes**
+  - ...
+- **Tests to write**
+  - `test_ac_01_2_...` and the behavior it verifies.
+- **Acceptance criteria covered** AC-01.2
+- **Verification** Provide commands or requests to confirm completion.
 
   ```bash
   docker compose run --rm backend pytest -k ...
   ```
 
-### 步骤 2 — <标题>
+### Step 2 — <title>
 
-……
+...
 
-## 4. 验收标准与测试的对应关系
+## 4. Acceptance criteria and tests
 
-功能规格里的每项验收标准都应列在这里。“测试”列留空表示该验收标准尚未交付。
+List every acceptance criterion from the specification. An empty test cell indicates that the criterion has yet to be delivered.
 
-| 验收标准 | 测试 | 步骤 |
+| Acceptance criterion | Test | Step |
 |---|---|---|
 | AC-01.1 | `test_ac_01_1_...` | 3 |
 | AC-01.2 | | |
 
-## 5. 迁移与回滚
+## 5. Migration and rollback
 
-- 迁移能否通过 `downgrade` 回滚？现有数据会受到什么影响？
-- 功能交付后如果需要撤回，应如何操作？
+- Can `downgrade` reverse the migration? How will it affect existing data?
+- How can the feature be withdrawn after deployment?
 
-## 6. 手动验收
+## 6. Manual acceptance
 
-在宣布功能完成前，按以下步骤在浏览器中验证。
+Verify the following steps in a browser before declaring the feature complete.
 
-1. ……
+1. ...
